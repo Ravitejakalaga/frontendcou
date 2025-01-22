@@ -27,93 +27,48 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const { accessToken, userData } = await request.json();
+    const { code } = await request.json();
 
-    // Verify the access token with Facebook
-    const verifyTokenResponse = await fetch(
-      `https://graph.facebook.com/debug_token?input_token=${accessToken}&access_token=${process.env.NEXT_PUBLIC_FACEBOOK_APP_ID}|${process.env.FACEBOOK_APP_SECRET}`
-    );
-    const verifyTokenData = await verifyTokenResponse.json();
-
-    if (!verifyTokenData.data.is_valid) {
-      throw new Error('Invalid Facebook access token');
+    if (!code) {
+      throw new Error('No code provided');
     }
 
-    // Store or update user data in login_users table
-    const { data: existingUser, error: checkError } = await supabase
-      .from('login_users')
-      .select('*')
-      .eq('provider', 'facebook')
-      .eq('provider_user_id', userData.id)
-      .single();
+    // Exchange code for access token
+    const tokenResponse = await fetch('https://graph.facebook.com/v18.0/oauth/access_token?' + new URLSearchParams({
+      client_id: process.env.NEXT_PUBLIC_FACEBOOK_APP_ID,
+      client_secret: process.env.FACEBOOK_APP_SECRET,
+      redirect_uri: `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/facebook/callback`,
+      code: code
+    }));
 
-    if (checkError && checkError.code !== 'PGRST116') { // PGRST116 is "not found" error
-      console.error('Error checking existing user:', checkError);
+    if (!tokenResponse.ok) {
+      throw new Error('Failed to exchange code for access token');
     }
 
-    if (!existingUser) {
-      // Insert new user
-      const { error: insertError } = await supabase
-        .from('login_users')
-        .insert([
-          {
-            provider: 'facebook',
-            provider_user_id: userData.id,
-            email: userData.email,
-            username: null,
-            full_name: userData.name,
-            avatar_url: userData.picture?.data?.url,
-            provider_raw_data: userData,
-            access_token: accessToken,
-          },
-        ]);
+    const tokenData = await tokenResponse.json();
 
-      if (insertError) {
-        console.error('Failed to store user data:', insertError);
-      }
-    } else {
-      // Update existing user
-      const { error: updateError } = await supabase
-        .from('login_users')
-        .update({
-          email: userData.email,
-          full_name: userData.name,
-          avatar_url: userData.picture?.data?.url,
-          provider_raw_data: userData,
-          access_token: accessToken,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('provider', 'facebook')
-        .eq('provider_user_id', userData.id);
-
-      if (updateError) {
-        console.error('Failed to update user data:', updateError);
-      }
-    }
-
-    // Create session data
-    const session = {
-      provider: 'facebook',
-      access_token: accessToken,
-      user: {
-        id: userData.id,
-        email: userData.email,
-        name: userData.name,
-        avatar_url: userData.picture?.data?.url,
-      },
-    };
-
-    // Return success with session
-    return new Response(JSON.stringify({ 
-      success: true,
-      session
-    }), {
-      status: 200,
+    // Get user data from Facebook
+    const userResponse = await fetch('https://graph.facebook.com/me?fields=id,name,email,picture', {
       headers: {
-        'Content-Type': 'application/json',
-        'Set-Cookie': `session=${btoa(JSON.stringify(session))}; Path=/; HttpOnly; SameSite=Lax`,
+        'Authorization': `Bearer ${tokenData.access_token}`,
       },
     });
+
+    if (!userResponse.ok) {
+      throw new Error('Failed to fetch user data');
+    }
+
+    const userData = await userResponse.json();
+
+    return new Response(JSON.stringify({ 
+      success: true,
+      userData,
+      accessToken: tokenData.access_token
+    }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+
   } catch (error) {
     console.error('Facebook auth error:', error);
     return new Response(JSON.stringify({ 
@@ -121,9 +76,7 @@ export async function POST(request) {
       details: 'Failed to authenticate with Facebook',
     }), {
       status: 500,
-      headers: { 
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
     });
   }
 } 

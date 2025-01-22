@@ -34,6 +34,10 @@ GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID")
 GITHUB_CLIENT_SECRET = os.getenv("GITHUB_CLIENT_SECRET")
 GITHUB_REDIRECT_URI = os.getenv("GITHUB_REDIRECT_URI", "http://localhost:3000/auth/callback/github")
 
+# Add Facebook OAuth settings
+FACEBOOK_APP_ID = os.getenv("NEXT_PUBLIC_FACEBOOK_APP_ID")
+FACEBOOK_APP_SECRET = os.getenv("FACEBOOK_APP_SECRET")
+
 # Initialize FastAPI app
 app = FastAPI(
     title="Theai.cloud API",
@@ -750,6 +754,98 @@ async def github_callback(callback_data: GitHubCallbackRequest, response: Respon
                 
     except Exception as e:
         print(f"GitHub callback error: {str(e)}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/auth/facebook/callback")
+async def facebook_callback(request: Request, response: Response):
+    try:
+        body = await request.json()
+        code = body.get('code')
+        
+        if not code:
+            raise HTTPException(status_code=400, detail="No code provided")
+
+        # Exchange code for access token
+        token_url = "https://graph.facebook.com/v18.0/oauth/access_token"
+        async with httpx.AsyncClient() as client:
+            token_response = await client.get(
+                token_url,
+                params={
+                    "client_id": FACEBOOK_APP_ID,
+                    "client_secret": FACEBOOK_APP_SECRET,
+                    "redirect_uri": f"{os.getenv('NEXT_PUBLIC_APP_URL')}/api/auth/facebook/callback",
+                    "code": code
+                }
+            )
+            
+            if token_response.status_code != 200:
+                raise HTTPException(status_code=400, detail="Failed to get access token")
+            
+            token_data = token_response.json()
+            access_token = token_data.get("access_token")
+            
+            # Get user data from Facebook
+            user_response = await client.get(
+                "https://graph.facebook.com/me",
+                params={
+                    "fields": "id,name,email,picture",
+                    "access_token": access_token
+                }
+            )
+            
+            if user_response.status_code != 200:
+                raise HTTPException(status_code=400, detail="Failed to get user data")
+            
+            fb_user = user_response.json()
+            
+            # Check if user exists
+            result = supabase.table("login_users").select("*").eq("provider", "facebook").eq("provider_user_id", fb_user["id"]).execute()
+            
+            if result.data:
+                user = result.data[0]
+                # Update existing user
+                supabase.table("login_users").update({
+                    "last_sign_in": datetime.utcnow().isoformat(),
+                    "updated_at": datetime.utcnow().isoformat(),
+                }).eq("id", user["id"]).execute()
+            else:
+                # Create new user
+                new_user = {
+                    "email": fb_user.get("email"),
+                    "provider": "facebook",
+                    "provider_user_id": fb_user["id"],
+                    "full_name": fb_user["name"],
+                    "avatar_url": fb_user.get("picture", {}).get("data", {}).get("url"),
+                    "provider_raw_data": fb_user,
+                    "last_sign_in": datetime.utcnow().isoformat(),
+                    "created_at": datetime.utcnow().isoformat(),
+                    "updated_at": datetime.utcnow().isoformat(),
+                }
+                
+                result = supabase.table("login_users").insert(new_user).execute()
+                user = result.data[0]
+            
+            # Create session token
+            access_token = create_access_token({
+                "sub": user["email"],
+                "provider_user_id": user["provider_user_id"]
+            })
+            
+            # Set auth cookie
+            set_auth_cookie(response, access_token)
+            
+            return {
+                "user": {
+                    "id": user["id"],
+                    "email": user["email"],
+                    "full_name": user["full_name"],
+                    "avatar_url": user["avatar_url"],
+                    "provider": user["provider"]
+                }
+            }
+            
+    except Exception as e:
+        print(f"Facebook callback error: {str(e)}")
         raise HTTPException(status_code=400, detail=str(e))
 
 def set_auth_cookie(response: Response, token: str):

@@ -51,8 +51,13 @@ export default function AuthForm() {
   const handleFacebookLogin = async () => {
     try {
       setLoading(true);
-      // TODO: Implement Facebook login
-      setError('Facebook login not implemented yet');
+      setError(null);
+      
+      // Get the current path for redirect after login
+      const currentPath = window.location.pathname;
+      
+      // Redirect to Facebook OAuth endpoint
+      window.location.href = `/api/auth/facebook?path=${encodeURIComponent(currentPath)}`;
     } catch (error) {
       console.error('Facebook login error:', error);
       setError('Failed to initialize Facebook login');
