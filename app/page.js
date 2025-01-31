@@ -9,14 +9,9 @@ export default function Home() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading } = useOnboarding();
-  const [mounted, setMounted] = useState(false);
-  const isSigningOut = searchParams.get('signout') === 'true';
-  const error = searchParams.get('error');
-
-  // Set mounted state after component mounts
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const [mounted, setMounted] = useState(true);
+  const isSigningOut = searchParams?.get('signout') === 'true';
+  const error = searchParams?.get('error');
 
   // Handle error messages
   let errorMessage = '';
@@ -25,21 +20,20 @@ export default function Home() {
       const errorData = JSON.parse(decodeURIComponent(error));
       errorMessage = errorData.detail || 'Authentication failed';
     } catch (e) {
-      // Don't show 'Authentication required' error on home page
       errorMessage = error === 'Authentication required' ? '' : error;
     }
   }
 
-  // Redirect to dashboard if user is authenticated and not signing out
+  // Handle redirect
   useEffect(() => {
-    if (mounted && !loading && user && !isSigningOut) {
+    if (!loading && user && !isSigningOut) {
       router.replace('/dashboard');
     }
-  }, [user, mounted, router, loading, isSigningOut]);
+  }, [user, router, loading, isSigningOut]);
 
-  // Clear error parameter from URL if it exists
+  // Clear error parameter
   useEffect(() => {
-    if (error && window.history.replaceState) {
+    if (error && typeof window !== 'undefined') {
       const newUrl = new URL(window.location.href);
       newUrl.searchParams.delete('error');
       window.history.replaceState({}, '', newUrl.toString());
@@ -60,27 +54,23 @@ export default function Home() {
     }
   };
 
-  // Don't render anything until mounted to prevent hydration issues
-  if (!mounted) {
-    return null;
-  }
-
-  // Show loading state only if we're still loading auth state and not signing out
-  if (loading && !isSigningOut) {
+  // Show loading state only during authentication
+  if (loading && user) {
     return (
-      <div className="h-screen flex items-center justify-center bg-gradient-to-br from-rose-50 to-teal-50">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-rose-50 to-teal-50">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-rose-500" />
       </div>
     );
   }
 
-  // Only show home page content if user is not authenticated or is signing out
-  if (user && !isSigningOut) {
+  // Don't render anything during redirect
+  if (user && !isSigningOut && !loading) {
     return null;
   }
 
+  // Render main content
   return (
-    <div className="h-screen bg-gradient-to-br from-rose-50 to-teal-50 flex items-center justify-center">
+    <div className="min-h-screen bg-gradient-to-br from-rose-50 to-teal-50 flex items-center justify-center">
       {/* Error message display */}
       {errorMessage && (
         <div className="fixed top-4 right-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded shadow-lg">

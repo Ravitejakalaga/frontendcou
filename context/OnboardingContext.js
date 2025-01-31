@@ -23,10 +23,11 @@ export function OnboardingProvider({ children }) {
     profileId: null
   });
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState(null);
   const [error, setError] = useState(null);
+  const [isInitialized, setIsInitialized] = useState(false);
 
   const updateOnboardingData = (newData) => {
     setOnboardingData(prev => ({
@@ -91,6 +92,7 @@ export function OnboardingProvider({ children }) {
           'Content-Type': 'application/json',
           ...options.headers,
         }
+        // signal: options.signal // Commenting out abort signal
       });
 
       if (response.status === 401) {
@@ -106,6 +108,9 @@ export function OnboardingProvider({ children }) {
 
       return response;
     } catch (error) {
+      // if (error.name === 'AbortError') {
+      //   throw error; // Re-throw abort errors
+      // }
       if (!navigator.onLine) {
         throw new Error('No internet connection. Please check your network.');
       }
@@ -135,9 +140,12 @@ export function OnboardingProvider({ children }) {
 
   useEffect(() => {
     const checkAuthentication = async () => {
-      try {
+      // Don't set loading true on initial check
+      if (isInitialized) {
         setLoading(true);
-        
+      }
+      
+      try {
         // Skip auth check if on home page or signing out
         const isHomePage = typeof window !== 'undefined' && window.location.pathname === '/';
         const isSigningOut = typeof window !== 'undefined' && window.location.search.includes('signout=true');
@@ -189,14 +197,18 @@ export function OnboardingProvider({ children }) {
         clearAuthState();
       } finally {
         setLoading(false);
+        if (!isInitialized) {
+          setIsInitialized(true);
+        }
       }
     };
 
     checkAuthentication();
-    const interval = setInterval(checkAuthentication, 60000); // Check every minute
+    // Reduce the frequency of authentication checks to reduce unnecessary requests
+    const interval = setInterval(checkAuthentication, 300000); // Check every 5 minutes
 
     return () => clearInterval(interval);
-  }, [router]);
+  }, []);
 
   const login = async (email, password) => {
     try {

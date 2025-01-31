@@ -91,7 +91,22 @@ export default function DashboardPage() {
         <div className="grid md:grid-cols-2 gap-8">
           {/* Never Stop Learning Card */}
           <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-            <div className="bg-gradient-to-r from-teal-500 to-teal-600 p-6">
+            <div className="bg-gradient-to-r from-teal-500 to-teal-600 p-6 relative">
+              <div className="absolute top-8 right-8 -mt-3 -mr-3 bg-teal-400 rounded-full p-3 shadow-lg">
+                <svg 
+                  className="w-7 h-7 text-white"
+                  fill="none" 
+                  stroke="currentColor" 
+                  viewBox="0 0 24 24"
+                >
+                  <path 
+                    strokeLinecap="round" 
+                    strokeLinejoin="round" 
+                    strokeWidth="2" 
+                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
+                  />
+                </svg>
+              </div>
               <h2 className="text-2xl font-bold text-white">Never Stop Learning</h2>
               <p className="text-teal-100 mt-2">Start your learning journey</p>
             </div>
@@ -110,7 +125,22 @@ export default function DashboardPage() {
 
           {/* Never Stop Earning Card */}
           <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-            <div className="bg-gradient-to-r from-purple-500 to-purple-600 p-6">
+            <div className="bg-gradient-to-r from-purple-500 to-purple-600 p-6 relative">
+              <div className="absolute top-8 right-8 -mt-3 -mr-3 bg-purple-400 rounded-full p-3 shadow-lg">
+                <svg 
+                  className="w-7 h-7 text-white"
+                  fill="none" 
+                  stroke="currentColor" 
+                  viewBox="0 0 24 24"
+                >
+                  <path 
+                    strokeLinecap="round" 
+                    strokeLinejoin="round" 
+                    strokeWidth="2" 
+                    d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"
+                  />
+                </svg>
+              </div>
               <h2 className="text-2xl font-bold text-white">Never Stop Earning</h2>
               <p className="text-purple-100 mt-2">Begin your teaching journey</p>
             </div>

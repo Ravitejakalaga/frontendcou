@@ -14,9 +14,12 @@ export default function RootLayout({ children }) {
     <html lang="en" suppressHydrationWarning>
       <body className={inter.className} suppressHydrationWarning>
         <OnboardingProvider>
-          <div suppressHydrationWarning>
+          <div id="app-root" suppressHydrationWarning>
             {children}
           </div>
+        </OnboardingProvider>
+        {/* Move Facebook script to a client component or load it conditionally */}
+        {typeof window !== 'undefined' && (
           <script
             dangerouslySetInnerHTML={{
               __html: `
@@ -27,19 +30,7 @@ export default function RootLayout({ children }) {
                     xfbml: true,
                     version: 'v18.0'
                   });
-                  
-                  // Only check login status if on HTTPS
-                  if (window.location.protocol === 'https:') {
-                    FB.getLoginStatus(function(response) {
-                      if (response.status === 'connected') {
-                        FB.AppEvents.logPageView();
-                      }
-                    });
-                  } else {
-                    console.warn('Facebook login status check requires HTTPS');
-                    // Still log page view even without login status
-                    FB.AppEvents.logPageView();
-                  }
+                  FB.AppEvents.logPageView();
                 };
 
                 (function(d, s, id){
@@ -52,7 +43,7 @@ export default function RootLayout({ children }) {
               `
             }}
           />
-        </OnboardingProvider>
+        )}
       </body>
     </html>
   )

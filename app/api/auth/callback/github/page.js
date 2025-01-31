@@ -11,82 +11,43 @@ export default function GitHubCallback() {
   const { setToken, setIsAuthenticated, fetchUserData } = onboarding;
   
   const [error, setError] = useState(null);
-  const isProcessingRef = useRef(false);
   const [isLoading, setIsLoading] = useState(true);
-  const abortControllerRef = useRef(null);
-  const timeoutIdRef = useRef(null);
   const processedCodeRef = useRef(null);
-
-  // Cleanup function
-  const cleanup = () => {
-    if (timeoutIdRef.current) {
-      clearTimeout(timeoutIdRef.current);
-      timeoutIdRef.current = null;
-    }
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-      abortControllerRef.current = null;
-    }
-    isProcessingRef.current = false;
-  };
+  const isMounted = useRef(true);
 
   useEffect(() => {
-    // Clear any existing session storage on mount
-    sessionStorage.removeItem('used_github_code');
-    
     return () => {
-      cleanup();
-      sessionStorage.removeItem('used_github_code');
+      isMounted.current = false;
     };
   }, []);
 
   useEffect(() => {
-    const code = searchParams.get('code');
-    
-    // Early return conditions
-    if (!code) {
-      setIsLoading(false);
-      return;
-    }
-
-    // Check if we've already processed this code in this component instance
-    if (processedCodeRef.current === code) {
-      console.log('Code already processed in this instance:', code);
-      setIsLoading(false);
-      return;
-    }
-
-    // Check if code was used in a previous session
-    const usedCode = sessionStorage.getItem('used_github_code');
-    if (usedCode === code) {
-      console.log('Code was used in a previous session:', code);
-      setError('This authentication code has already been used');
-      setIsLoading(false);
-      return;
-    }
-
-    const processCallback = async () => {
-      // Set the code as being processed
-      processedCodeRef.current = code;
-      sessionStorage.setItem('used_github_code', code);
+    const processGithubCallback = async () => {
+      const code = searchParams.get('code');
+      const state = searchParams.get('state');
       
-      // Create new AbortController for this attempt
-      abortControllerRef.current = new AbortController();
-      
+      console.log('Processing GitHub callback with code:', code);
+
+      // Early return conditions
+      if (!code || !state) {
+        console.log('No code or state found');
+        setError('Invalid callback parameters');
+        setIsLoading(false);
+        return;
+      }
+
+      // Check if we've already processed this code
+      if (processedCodeRef.current === code) {
+        console.log('Code already processed:', code);
+        setIsLoading(false);
+        return;
+      }
+
       try {
-        isProcessingRef.current = true;
-        setIsLoading(true);
+        // Mark code as being processed
+        processedCodeRef.current = code;
         
-        const state = searchParams.get('state');
-
-        // Set timeout for the entire process
-        timeoutIdRef.current = setTimeout(() => {
-          if (abortControllerRef.current) {
-            abortControllerRef.current.abort();
-          }
-          throw new Error('Authentication request timed out');
-        }, 30000);
-
+        console.log('Making request to backend');
         const response = await fetch('http://localhost:8000/api/v1/auth/github/callback', {
           method: 'POST',
           headers: {
@@ -96,9 +57,10 @@ export default function GitHubCallback() {
             code,
             redirect_uri: 'http://localhost:3000/api/auth/callback/github',
             state
-          }),
-          signal: abortControllerRef.current.signal
+          })
         });
+
+        if (!isMounted.current) return;
 
         if (!response.ok) {
           const errorData = await response.json();
@@ -106,14 +68,19 @@ export default function GitHubCallback() {
         }
 
         const data = await response.json();
-        console.log('Authentication successful:', data);
+        console.log('Received response from backend');
+
+        if (!isMounted.current) return;
 
         // Set authentication state
         setToken(data.access_token);
         setIsAuthenticated(true);
         
-        // Use fetchUserData instead of directly setting user
+        // Fetch user data
+        console.log('Fetching user data');
         await fetchUserData();
+
+        if (!isMounted.current) return;
 
         // Handle redirect
         let redirectPath = '/dashboard';
@@ -128,33 +95,26 @@ export default function GitHubCallback() {
           }
         }
 
-        router.push(redirectPath);
+        console.log('Redirecting to:', redirectPath);
+        window.location.href = redirectPath;
+
       } catch (error) {
         console.error('Authentication error:', error);
-        setError(error.message);
-        if (setToken) setToken(null);
-        if (setIsAuthenticated) setIsAuthenticated(false);
-        // Only remove the code from storage if it's an expired/invalid code error
-        if (error.message.includes('expired') || error.message.includes('invalid')) {
-          sessionStorage.removeItem('used_github_code');
-          processedCodeRef.current = null;
+        if (isMounted.current) {
+          setError(error.message);
+          setToken(null);
+          setIsAuthenticated(false);
+          window.location.href = '/?error=' + encodeURIComponent(error.message);
         }
-        router.push('/?error=' + encodeURIComponent(error.message));
       } finally {
-        cleanup();
-        setIsLoading(false);
+        if (isMounted.current) {
+          setIsLoading(false);
+        }
       }
     };
 
-    // Only process if we're not already processing
-    if (!isProcessingRef.current) {
-      processCallback();
-    } else {
-      setIsLoading(false);
-    }
-
-    return () => cleanup();
-  }, [router, searchParams, setToken, setIsAuthenticated, fetchUserData]);
+    processGithubCallback();
+  }, [searchParams, setToken, setIsAuthenticated, fetchUserData]);
 
   if (error) {
     return (
@@ -164,9 +124,8 @@ export default function GitHubCallback() {
           <p className="text-gray-600">{error}</p>
           <button 
             onClick={() => {
-              sessionStorage.removeItem('used_github_code');
               processedCodeRef.current = null;
-              router.push('/');
+              window.location.href = '/';
             }}
             className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
           >
@@ -183,6 +142,7 @@ export default function GitHubCallback() {
         <div className="text-center">
           <h1 className="text-2xl font-semibold mb-4">Authenticating...</h1>
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Please wait while we complete your authentication...</p>
         </div>
       </div>
     );

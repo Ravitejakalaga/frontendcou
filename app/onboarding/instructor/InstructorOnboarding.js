@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { supabase } from '../../../lib/supabase';
 import AuthForm from '../../../components/auth/AuthForm';
 import { api } from '../../../lib/api';
+import { v4 as uuidv4 } from 'uuid';
 
 // Constants for dropdown options
 const IT_ROLES = [
@@ -67,7 +68,7 @@ const TEACHING_INTERESTS = [
 ];
 
 function Step1Form({ category }) {
-  const { onboardingData, updateOnboardingData, user } = useOnboarding();
+  const { onboardingData, updateOnboardingData } = useOnboarding();
   const [formData, setFormData] = useState({
     category: category,
     experience: '',
@@ -122,27 +123,32 @@ function Step1Form({ category }) {
         return;
       }
 
-      if (!user?.id) {
-        setError('User ID is missing');
-        return;
+      // Generate a random user_id
+      const randomUserId = uuidv4();
+
+      // Create instructor preferences according to table structure
+      const { data: preferenceData, error: submitError } = await supabase
+        .from('instructors_preferences')
+        .insert({
+          category: formData.category,
+          years_experience: formData.experience,
+          role_name: formData.currentRole,
+          teaching_mode: formData.teachingMode,
+          expertise_type: expertiseType,
+          user_id: randomUserId
+        })
+        .select()
+        .single();
+
+      if (submitError || !preferenceData) {
+        throw submitError || new Error('Failed to create preferences');
       }
 
-      // Log user ID for debugging
-      console.log('Current user ID:', user.id);
-
-      const preferenceData = await api.createInstructorPreferences({
-        category: formData.category,
-        years_experience: formData.experience,
-        role_name: formData.currentRole,
-        teaching_mode: formData.teachingMode,
-        expertise_type: expertiseType,
-        user_id: user.id
-      });
-
-      // Update context with the new data
+      // Update context with the new data including the random user_id
       updateOnboardingData({
         step: 2,
         preferenceId: preferenceData.id,
+        userId: randomUserId,
         category: formData.category,
         experience: formData.experience,
         currentRole: formData.currentRole,
@@ -151,7 +157,7 @@ function Step1Form({ category }) {
       });
     } catch (err) {
       console.error('Error details:', err);
-      setError(err.message || 'Failed to save preferences. Please try again.');
+      setError('Failed to save preferences. Please try again.');
     }
   };
 
@@ -175,11 +181,6 @@ function Step1Form({ category }) {
                 <option key={level} value={level}>{level}</option>
               ))}
             </select>
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-              <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-              </svg>
-            </div>
           </div>
           {formData.experience && (
             <div className="relative">
@@ -195,11 +196,6 @@ function Step1Form({ category }) {
                   <option key={role} value={role}>{role}</option>
                 ))}
               </select>
-              <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                </svg>
-              </div>
             </div>
           )}
         </div>
@@ -284,9 +280,9 @@ function Step2Form({ category }) {
   const [selectedRoles, setSelectedRoles] = useState([]);
   const [experienceLevels, setExperienceLevels] = useState({});
   const [otherRoles, setOtherRoles] = useState({});
+  const [selectedSkills, setSelectedSkills] = useState([]);
   const [error, setError] = useState('');
   const [skillInput, setSkillInput] = useState('');
-  const [selectedSkills, setSelectedSkills] = useState([]);
 
   const roles = [
     ...TEACHING_ROLES[category === 'IT' ? 'IT' : 'NON_IT'],
@@ -332,53 +328,33 @@ function Step2Form({ category }) {
         return;
       }
 
-      if (!onboardingData.preferenceId) {
-        console.error('Missing preferenceId in onboardingData:', onboardingData);
-        setError('Missing preference ID. Please complete step 1 first.');
-        return;
-      }
-
       // Create role_type object in the required format
       const roleTypeObj = {};
       selectedRoles.forEach(role => {
-        const roleName = role === 'Other' ? otherRoles[role].toLowerCase() : role.toLowerCase();
+        const roleName = role === 'Other' ? otherRoles[role]?.toLowerCase() : role.toLowerCase();
         const expLevel = experienceLevels[role] || '';
-        let level = '';
-        let years = '';
-        
-        if (expLevel.includes('Entry')) {
-          level = 'beginner';
-          years = '1-3';
-        } else if (expLevel.includes('Intermediate')) {
-          level = 'intermediate';
-          years = '3-5';
-        } else if (expLevel.includes('Senior')) {
-          level = 'advanced';
-          years = '5-8';
-        } else if (expLevel.includes('Expert')) {
-          level = 'expert';
-          years = '8+';
+        if (roleName) {
+          roleTypeObj[roleName] = expLevel;
         }
-        
-        roleTypeObj[roleName] = `${level} (${years} years)`;
       });
 
-      console.log('Submitting instructor target roles with data:', {
-        instructor_preference_id: onboardingData.preferenceId,
-        role_type: roleTypeObj,
-        selected_skills: selectedSkills || []
-      });
+      // Create instructor target roles according to table structure
+      const { data, error: submitError } = await supabase
+        .from('instructors_target_roles')
+        .insert({
+          instructor_preference_id: onboardingData.preferenceId,
+          role_type: JSON.stringify(roleTypeObj),  // Convert to text
+          selected_skills: selectedSkills.join(','),  // Convert array to comma-separated text
+          interests: '',  // Will be set in step 3
+          chat_message: '',  // Will be set in step 3
+          user_id: String(onboardingData.userId) // Ensure user_id is string
+        })
+        .select();
 
-      // Save target roles using API
-      const data = await api.createInstructorTargetRoles({
-        instructor_preference_id: onboardingData.preferenceId,
-        role_type: roleTypeObj,
-        selected_skills: selectedSkills || [],
-        interests: [],  // Will be set in step 3
-        chat_message: ''  // Will be set in step 3
-      });
-
-      console.log('Successfully saved instructor target roles:', data);
+      if (submitError) {
+        console.error('Error details:', submitError);
+        throw new Error(submitError.message);
+      }
 
       // Move to next step
       updateOnboardingData({
@@ -390,7 +366,7 @@ function Step2Form({ category }) {
       });
     } catch (error) {
       console.error('Error saving target roles:', error);
-      setError(typeof error === 'string' ? error : error.message || 'Failed to save roles. Please try again.');
+      setError('Failed to save roles. Please try again.');
     }
   };
 
@@ -430,11 +406,6 @@ function Step2Form({ category }) {
                       <option key={level} value={level}>{level}</option>
                     ))}
                   </select>
-                  <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">
-                    <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </div>
                 </div>
               )}
               {selectedRoles.includes(role) && role === 'Other' && (
@@ -515,55 +486,59 @@ function Step3Form({ onSuccess }) {
 
   const handleInterestSelection = async (interest) => {
     try {
-      if (!onboardingData.preferenceId) {
-        setError('Missing preference ID. Please complete previous steps first.');
-        return;
-      }
-
       const newInterests = selectedInterests.includes(interest)
         ? selectedInterests.filter(i => i !== interest)
         : [...selectedInterests, interest];
       
       setSelectedInterests(newInterests);
 
-      // Get the interest labels instead of IDs
+      // Get the interest labels
       const interestLabels = newInterests.map(id => 
         TEACHING_INTERESTS.find(item => item.id === id)?.label
       ).filter(Boolean);
 
-      // Update interests using API
-      await api.updateInstructorInterests({
-        instructor_preference_id: onboardingData.preferenceId,
-        interests: interestLabels
-      });
+      // Update instructor target roles with new interests
+      const { error: updateError } = await supabase
+        .from('instructors_target_roles')
+        .update({
+          interests: interestLabels.join(','),  // Convert array to comma-separated text
+          chat_message: chatMessage?.trim() || ''
+        })
+        .eq('instructor_preference_id', onboardingData.preferenceId)
+        .select();
 
-      console.log('Successfully updated interests');
+      if (updateError) {
+        console.error('Error details:', updateError);
+        throw new Error(updateError.message || 'Failed to update interests');
+      }
+
     } catch (error) {
       console.error('Error saving interests:', error);
-      setError(error.message || 'Failed to save interests. Please try again.');
-      // Revert the selection on error
-      setSelectedInterests(prevInterests => prevInterests);
+      setError('Failed to save interests. Please try again.');
     }
   };
 
   const handleFinish = async () => {
     try {
-      if (!onboardingData.preferenceId) {
-        setError('Missing preference ID. Please complete previous steps first.');
-        return;
-      }
-
-      // Save final state
       if (selectedInterests.length > 0 || (chatMessage.trim() && chatMessage !== 'Not Sure! Chat with us..')) {
         const interestLabels = selectedInterests.map(id => 
           TEACHING_INTERESTS.find(item => item.id === id)?.label
         ).filter(Boolean);
 
-        await api.completeInstructorOnboarding({
-          instructor_preference_id: onboardingData.preferenceId,
-          interests: interestLabels,
-          chat_message: chatMessage
-        });
+        // Update existing instructor target roles record
+        const { data, error: submitError } = await supabase
+          .from('instructors_target_roles')
+          .update({
+            interests: interestLabels.join(','),  // Convert array to comma-separated text
+            chat_message: chatMessage?.trim() === 'Not Sure! Chat with us..' ? '' : (chatMessage?.trim() || '')
+          })
+          .eq('instructor_preference_id', onboardingData.preferenceId)
+          .select();
+
+        if (submitError) {
+          console.error('Error details:', submitError);
+          throw new Error(submitError.message || 'Failed to complete onboarding');
+        }
 
         console.log('Successfully completed onboarding');
       }
@@ -688,21 +663,17 @@ const getStepBackground = (step) => {
 };
 
 function InstructorOnboardingContent() {
-  const { onboardingData, updateOnboardingData, loading, isAuthenticated, user } = useOnboarding();
+  const { onboardingData, updateOnboardingData } = useOnboarding();
   const [selectedCategory, setSelectedCategory] = useState('IT');
   const [isSuccess, setIsSuccess] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
-  // If not authenticated, show loading or redirect
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-rose-50 to-teal-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-rose-500" />
-      </div>
-    );
-  }
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
-  if (!isAuthenticated || !user) {
-    return null; // The context will handle redirection
+  if (!mounted) {
+    return null;
   }
 
   const handleCategoryChange = (category) => {

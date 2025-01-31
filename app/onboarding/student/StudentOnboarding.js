@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { supabase } from '../../../lib/supabase';
 import AuthForm from '../../../components/auth/AuthForm';
 import { api } from '../../../lib/api';
+import { v4 as uuidv4 } from 'uuid';
 
 const IT_ROLES = [
   'Student',
@@ -53,7 +54,7 @@ const TARGET_ROLES_NON_IT = [
 ];
 
 function Step1Form({ category }) {
-  const { onboardingData, updateOnboardingData, user, isAuthenticated, loading, checkAuthentication } = useOnboarding();
+  const { onboardingData, updateOnboardingData } = useOnboarding();
   const [formData, setFormData] = useState({
     category: category,
     experience: '',
@@ -77,21 +78,6 @@ function Step1Form({ category }) {
     setShowCodingOptions(false);
   }, [category]);
 
-  // Add effect to check user data
-  useEffect(() => {
-    if (!loading && !isAuthenticated) {
-      setError('Please sign in to continue');
-    }
-  }, [loading, isAuthenticated]);
-
-  // Add effect to check for provider_user_id
-  useEffect(() => {
-    if (user && !user.provider_user_id) {
-      console.log('Missing provider_user_id, rechecking auth...');
-      checkAuthentication();
-    }
-  }, [user, checkAuthentication]);
-
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({
@@ -109,42 +95,37 @@ function Step1Form({ category }) {
 
   const handleSubmit = async (codingPreference) => {
     try {
-      if (!user) {
-        console.error('No user found');
-        setError('Please sign in to continue');
-        return;
-      }
-
-      if (!user.provider_user_id) {
-        console.error('Missing provider_user_id, current user:', user);
-        // Try to refresh auth state
-        await checkAuthentication();
-        setError('Unable to verify your account. Please try signing out and back in.');
-        return;
-      }
-
       if (!formData.experience || !formData.currentRole || !formData.purpose) {
         setError('Please fill in all required fields');
         return;
       }
 
-      console.log('Creating student profile with user:', user);
+      // Generate a random user_id
+      const randomUserId = uuidv4();
 
-      const profile = await api.createStudentProfile({
-        user_id: user.provider_user_id,
-        category: formData.category,
-        experience: formData.experience,
-        current_role: formData.currentRole,
-        purpose: formData.purpose,
-        coding_preference: codingPreference
-      });
+      // Create learner preferences according to table structure
+      const profile = await supabase
+        .from('learners_preferences')
+        .insert({
+          category: formData.category,
+          years_experience: formData.experience,
+          role_name: formData.currentRole,
+          purpose: formData.purpose,
+          coding_preference: codingPreference,
+          user_id: randomUserId
+        })
+        .select()
+        .single();
 
-      console.log('Successfully created student profile:', profile);
+      if (!profile.data) {
+        throw new Error('Failed to create profile');
+      }
 
-      // Update context with the new data
+      // Update context with the new data including the random user_id
       updateOnboardingData({
         step: 2,
-        preferenceId: profile.id,
+        preferenceId: profile.data.id,
+        userId: randomUserId,
         category: formData.category,
         experience: formData.experience,
         currentRole: formData.currentRole,
@@ -153,12 +134,7 @@ function Step1Form({ category }) {
       });
     } catch (err) {
       console.error('Error details:', err);
-      const errorMessage = err.message?.includes('User not found') 
-        ? 'Unable to find your user account. Please try signing out and back in.'
-        : err.message?.includes('Failed to create')
-        ? 'Failed to create profile. Please try again.'
-        : err.message || 'An unexpected error occurred. Please try again.';
-      setError(errorMessage);
+      setError('Failed to save preferences. Please try again.');
     }
   };
 
@@ -307,18 +283,8 @@ function Step2Form({ category }) {
 
   const handleSubmit = async (role = null) => {
     try {
-      console.log('Starting handleSubmit with role:', role);
-      console.log('Current formData:', formData);
-      console.log('Current onboardingData:', onboardingData);
-
       if (!role && !formData.targetRole && !formData.isGuided && !formData.otherRole) {
         setError('Please either select a target role or choose the guided path');
-        return;
-      }
-
-      if (!onboardingData.preferenceId) {
-        console.error('Missing preferenceId in onboardingData:', onboardingData);
-        setError('Missing preference ID. Please complete step 1 first.');
         return;
       }
 
@@ -330,39 +296,29 @@ function Step2Form({ category }) {
         return;
       }
 
-      // Ensure selected_skills is an array of strings
-      const selectedSkills = Array.isArray(formData.selectedSkills) 
-        ? formData.selectedSkills.map(skill => String(skill).trim()).filter(Boolean)
-        : [];
+      // Create learner target role according to table structure
+      const { data, error: submitError } = await supabase
+        .from('learners_target_roles')
+        .insert({
+          target_role: String(finalRole).trim(),
+          is_guided_path: Boolean(formData.isGuided),
+          selected_skills: formData.selectedSkills,
+          user_id: onboardingData.userId // Use the random user_id from step 1
+        })
+        .select();
 
-      const requestData = {
-        learner_preference_id: onboardingData.preferenceId,
-        target_role: String(finalRole).trim(),
-        is_guided_path: Boolean(formData.isGuided),
-        selected_skills: selectedSkills
-      };
+      if (submitError) throw submitError;
 
-      console.log('Submitting target role with data:', requestData);
-
-      const data = await api.createLearnerTargetRole(requestData);
-
-      console.log('Successfully saved target role:', data);
-
-      // Only update the context if the API call was successful
+      // Update context
       updateOnboardingData({
         step: 3,
         targetRole: finalRole,
         isGuided: Boolean(formData.isGuided),
-        selectedSkills: selectedSkills
+        selectedSkills: formData.selectedSkills
       });
     } catch (error) {
       console.error('Error in handleSubmit:', error);
-      console.error('Error stack:', error.stack);
-      // Show a more user-friendly error message
-      const errorMessage = error.message && error.message.includes('Server error:')
-        ? error.message
-        : 'Failed to save career path. Please try again.';
-      setError(errorMessage);
+      setError('Failed to save career path. Please try again.');
     }
   };
 
@@ -729,7 +685,7 @@ const getStepBackground = (step) => {
 };
 
 function StudentOnboardingContent() {
-  const { onboardingData, updateOnboardingData, loading, isAuthenticated, user } = useOnboarding();
+  const { onboardingData, updateOnboardingData } = useOnboarding();
   const [selectedCategory, setSelectedCategory] = useState('IT');
   const [isSuccess, setIsSuccess] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -738,17 +694,8 @@ function StudentOnboardingContent() {
     setMounted(true);
   }, []);
 
-  // If not authenticated, show loading or redirect
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-rose-50 to-teal-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-rose-500" />
-      </div>
-    );
-  }
-
-  if (!isAuthenticated || !user) {
-    return null; // The context will handle redirection
+  if (!mounted) {
+    return null;
   }
 
   const handleCategoryChange = (category) => {
@@ -784,10 +731,6 @@ function StudentOnboardingContent() {
         return null;
     }
   };
-
-  if (!mounted) {
-    return null;
-  }
 
   return (
     <div className="h-screen bg-gray-50" suppressHydrationWarning>
