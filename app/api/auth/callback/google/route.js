@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://7b1930190682.ngrok-free.app';
 const API_BASE = `${API_URL}/api/v1`;
 
 export async function GET(request) {
@@ -13,11 +14,30 @@ export async function GET(request) {
       return NextResponse.redirect(`${request.nextUrl.origin}/?error=NoCodeProvided`);
     }
 
-    console.log('Making request to backend:', `${API_BASE}/auth/google/callback`);
-    console.log('Request body:', {
-      code,
-      redirect_uri: `${request.nextUrl.origin}/api/auth/callback/google`
+    // Get user type from cookies since we can't access sessionStorage in server component
+    const cookieStore = await cookies();
+    const isStudent = cookieStore.get('temp_is_student');
+    const isInstructor = cookieStore.get('temp_is_instructor');
+
+    console.log('Cookie values in callback:', { 
+      isStudent: isStudent?.value,
+      isInstructor: isInstructor?.value
     });
+
+    // Convert cookie values to proper booleans
+    const isStudentBool = isStudent?.value === 'true';
+    const isInstructorBool = isInstructor?.value === 'true';
+
+    console.log('Converted boolean values:', {
+      isStudentBool,
+      isInstructorBool
+    });
+
+    // Validate that at least one user type is true
+    if (!isStudentBool && !isInstructorBool) {
+      console.error('No valid user type found in cookies');
+      return NextResponse.redirect(`${request.nextUrl.origin}/?error=${encodeURIComponent('Please select whether you are a student or instructor')}`);
+    }
 
     // Make the request to the backend directly
     const response = await fetch(`${API_BASE}/auth/google/callback`, {
@@ -28,7 +48,9 @@ export async function GET(request) {
       },
       body: JSON.stringify({
         code,
-        redirect_uri: `${request.nextUrl.origin}/api/auth/callback/google`
+        redirect_uri: `${request.nextUrl.origin}/auth/google/callback`,
+        is_student: isStudentBool,
+        is_instructor: isInstructorBool
       })
     });
 
@@ -42,13 +64,40 @@ export async function GET(request) {
     }
 
     if (data.access_token) {
-      // Pass the token as a query parameter to be handled client-side
-      const redirectUrl = new URL('/dashboard', request.nextUrl.origin);
+      // Use redirect_path from backend response if available
+      const redirectPath = data.redirect_path || '/dashboard';
+      const redirectUrl = new URL(redirectPath, request.nextUrl.origin);
+      
+      // Set token and user data
       redirectUrl.searchParams.set('token', data.access_token);
-      if (data.user) {
-        redirectUrl.searchParams.set('user', JSON.stringify(data.user));
-      }
-      return NextResponse.redirect(redirectUrl);
+      
+      // Pass all user data from backend response
+      const userData = {
+        user_id: data.user_id,
+        display_name: data.display_name,
+        email: data.email,
+        profile_image: data.profile_image,
+        is_student: Boolean(data.is_student),
+        is_instructor: Boolean(data.is_instructor)
+      };
+
+      // Store token in a cookie
+      const response = NextResponse.redirect(redirectUrl);
+      response.cookies.set('auth_token', data.access_token, {
+        path: '/',
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax'
+      });
+      
+      // Store user data in URL params
+      redirectUrl.searchParams.set('user', JSON.stringify(userData));
+      
+      // Clean up temporary cookies
+      response.cookies.delete('temp_is_student');
+      response.cookies.delete('temp_is_instructor');
+      
+      console.log('Redirecting to:', redirectUrl.toString());
+      return response;
     }
     
     throw new Error('No access token received from backend');

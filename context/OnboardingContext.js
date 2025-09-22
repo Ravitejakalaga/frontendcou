@@ -20,7 +20,8 @@ export function OnboardingProvider({ children }) {
     category: 'IT',
     personalInfo: {},
     preferences: {},
-    profileId: null
+    profileId: null,
+    userType: 'student' // Default to student
   });
 
   const [loading, setLoading] = useState(false);
@@ -30,10 +31,29 @@ export function OnboardingProvider({ children }) {
   const [isInitialized, setIsInitialized] = useState(false);
 
   const updateOnboardingData = (newData) => {
-    setOnboardingData(prev => ({
-      ...prev,
-      ...newData
-    }));
+    setOnboardingData(prev => {
+      const updated = {
+        ...prev,
+        ...newData
+      };
+      
+      // Store user type in sessionStorage when it changes
+      if (newData.userType) {
+        // Store the user type selection
+        sessionStorage.setItem('user_type', newData.userType);
+        
+        // Store boolean values for student/instructor flags
+        if (newData.userType === 'student') {
+          sessionStorage.setItem('is_student', true);
+          sessionStorage.setItem('is_instructor', false);
+        } else if (newData.userType === 'instructor') {
+          sessionStorage.setItem('is_student', false);
+          sessionStorage.setItem('is_instructor', true);
+        }
+      }
+      
+      return updated;
+    });
   };
 
   const clearAuthState = () => {
@@ -121,7 +141,7 @@ export function OnboardingProvider({ children }) {
   // Enhanced fetchUserData with validation
   const fetchUserData = async () => {
     try {
-      const response = await authenticatedFetch('http://localhost:8000/api/v1/auth/user');
+      const response = await authenticatedFetch('https://7b1930190682.ngrok-free.app/api/v1/auth/user');
       const userData = await response.json();
       
       // Validate user data

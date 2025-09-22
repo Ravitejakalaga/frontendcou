@@ -1,139 +1,109 @@
-'use client';
-import { useState, useEffect } from 'react';
-import Image from 'next/image';
-import { useRouter, useSearchParams } from 'next/navigation';
-import AuthForm from '../components/auth/AuthForm';
-import { useOnboarding } from '../context/OnboardingContext';
+"use client";
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useOnboarding } from "../context/OnboardingContext";
+import AuthForm from "../components/auth/AuthForm";
 
 export default function Home() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading } = useOnboarding();
-  const [mounted, setMounted] = useState(true);
-  const isSigningOut = searchParams?.get('signout') === 'true';
-  const error = searchParams?.get('error');
 
-  // Handle error messages
-  let errorMessage = '';
-  if (error && !isSigningOut) {
-    try {
-      const errorData = JSON.parse(decodeURIComponent(error));
-      errorMessage = errorData.detail || 'Authentication failed';
-    } catch (e) {
-      errorMessage = error === 'Authentication required' ? '' : error;
-    }
-  }
+  const isSigningOut = searchParams?.get("signout") === "true";
+  const error = searchParams?.get("error");
 
-  // Handle redirect
+  const [selectedRole, setSelectedRole] = useState("student"); // "mentor" | "student"
+
+  // 1) Initialize from session/cookies, default to "student"
   useEffect(() => {
-    if (!loading && user && !isSigningOut) {
-      router.replace('/dashboard');
-    }
-  }, [user, router, loading, isSigningOut]);
+    if (typeof window === "undefined") return;
 
-  // Clear error parameter
-  useEffect(() => {
-    if (error && typeof window !== 'undefined') {
-      const newUrl = new URL(window.location.href);
-      newUrl.searchParams.delete('error');
-      window.history.replaceState({}, '', newUrl.toString());
-    }
-  }, [error]);
+    const existing = sessionStorage.getItem("user_type") || "student";
+    const normalized = existing === "mentor" ? "mentor" : "student";
 
-  const handlePathClick = (path) => {
-    // Store the path in URL
-    const newUrl = new URL(window.location.href);
-    newUrl.searchParams.set('path', path);
-    // Remove signout param if it exists
-    newUrl.searchParams.delete('signout');
-    window.history.replaceState({}, '', newUrl.toString());
-    
-    const authForm = document.querySelector('#auth-form');
-    if (authForm) {
-      authForm.scrollIntoView({ behavior: 'smooth' });
+    setSelectedRole(normalized);
+    sessionStorage.setItem("user_type", normalized);
+    document.cookie = `temp_is_student=${normalized === "student"}; path=/`;
+    document.cookie = `temp_is_mentor=${normalized === "mentor"}; path=/`;
+  }, []);
+
+  // 2) Click handler: update session + cookies
+  const handleRoleClick = (role) => {
+    const normalized = role === "mentor" ? "mentor" : "student";
+    setSelectedRole(normalized);
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("user_type", normalized);
+      document.cookie = `temp_is_student=${normalized === "student"}; path=/`;
+      document.cookie = `temp_is_mentor=${normalized === "mentor"}; path=/`;
     }
   };
 
-  // Show loading state only during authentication
+  // 3) Handle auth params (?token=&user=)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("token");
+    const userStr = params.get("user");
+
+    if (token && userStr) {
+      try {
+        const userData = JSON.parse(userStr);
+        localStorage.setItem("access_token", token);
+        localStorage.setItem("user", JSON.stringify(userData));
+
+        if (userData.is_student === true) {
+          handleRoleClick("student");
+        } else if (userData.is_mentor === true) {
+          handleRoleClick("mentor");
+        }
+
+        const newUrl = new URL(window.location.href);
+        newUrl.searchParams.delete("token");
+        newUrl.searchParams.delete("user");
+        window.history.replaceState({}, "", newUrl.toString());
+
+        router.replace("/dashboard");
+      } catch (e) {
+        console.error("Error processing authentication data:", e);
+      }
+    }
+  }, [router]);
+
+  // 4) Redirect if already logged in via context
+  useEffect(() => {
+    if (!loading && user && !isSigningOut) {
+      router.replace("/dashboard");
+    }
+  }, [user, loading, isSigningOut, router]);
+
+  // 5) Clear ?error=
+  useEffect(() => {
+    if (!error || typeof window === "undefined") return;
+    const newUrl = new URL(window.location.href);
+    newUrl.searchParams.delete("error");
+    window.history.replaceState({}, "", newUrl.toString());
+  }, [error]);
+
   if (loading && user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-rose-50 to-teal-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-rose-500" />
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500" />
       </div>
     );
   }
 
-  // Don't render anything during redirect
-  if (user && !isSigningOut && !loading) {
-    return null;
-  }
+  if (user && !isSigningOut && !loading) return null;
 
-  // Render main content
   return (
-    <div className="min-h-screen bg-gradient-to-br from-rose-50 to-teal-50 flex items-center justify-center">
-      {/* Error message display */}
-      {errorMessage && (
-        <div className="fixed top-4 right-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded shadow-lg">
-          {errorMessage}
-          <button 
-            onClick={() => window.history.replaceState({}, '', '/')}
-            className="ml-2 text-red-500 hover:text-red-700"
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
-      <div className="w-full max-w-4xl mx-4">
-        <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
-          <div className="p-6">
-            <div className="text-center mb-4">
-              <h2 className="text-3xl font-bold text-gray-900 mb-2">Welcome to CloudOU</h2>
-              <p className="text-lg text-gray-600">Choose your path to success</p>
-            </div>
-
-            <div className="grid md:grid-cols-2 gap-4 mb-4">
-              <div 
-                onClick={() => handlePathClick('student')}
-                className="group relative bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-4 text-white transition-all duration-300 hover:scale-105 hover:shadow-lg cursor-pointer"
-              >
-                <div className="absolute top-0 right-0 -mt-3 -mr-3 bg-blue-400 rounded-full p-2 shadow-lg">
-                  <Image 
-                    src="/book.svg" 
-                    alt="Book" 
-                    width={20} 
-                    height={20} 
-                    priority
-                  />
-                </div>
-                <h3 className="text-xl font-bold mb-1">Never Stop Learning</h3>
-                <p className="text-blue-100 text-sm">Embark on your learning journey with expert guidance</p>
-              </div>
-              
-              <div 
-                onClick={() => handlePathClick('instructor')}
-                className="group relative bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl p-4 text-white transition-all duration-300 hover:scale-105 hover:shadow-lg cursor-pointer"
-              >
-                <div className="absolute top-0 right-0 -mt-3 -mr-3 bg-emerald-400 rounded-full p-2 shadow-lg">
-                  <Image 
-                    src="/gift.svg" 
-                    alt="Gift" 
-                    width={20} 
-                    height={20}
-                    priority
-                  />
-                </div>
-                <h3 className="text-xl font-bold mb-1">Never Stop Earning</h3>
-                <p className="text-emerald-100 text-sm">Share your expertise and grow your income</p>
-              </div>
-            </div>
-
-            <div id="auth-form">
-              <AuthForm />
-            </div>
-          </div>
-        </div>
-      </div>
+    <div className="min-h-screen flex items-center justify-center bg-white">
+      <AuthForm
+        // 👇 provide role props to AuthForm
+        role={selectedRole} // "student" | "mentor"
+        isStudent={selectedRole === "student"} // boolean
+        isMentor={selectedRole === "mentor"} // boolean
+        onSelectRole={handleRoleClick} // (role) => void
+      />
     </div>
   );
-} 
+}

@@ -1,8 +1,14 @@
 import { Inter } from 'next/font/google'
 import './styles/globals.css'
 import { OnboardingProvider } from '../context/OnboardingContext'
+import { Poppins } from 'next/font/google'
 
 const inter = Inter({ subsets: ['latin'] })
+const poppins = Poppins({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+})
 
 export const metadata = {
   title: 'CloudOU - Onboarding',
@@ -11,7 +17,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className={poppins.className}>
       <body className={inter.className} suppressHydrationWarning>
         <OnboardingProvider>
           <div id="app-root" suppressHydrationWarning>
