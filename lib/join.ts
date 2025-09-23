@@ -1,4 +1,4 @@
-const FRONTEND_BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const FRONTEND_BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://frontendcou-smoky.vercel.app";
 
 export async function requestMagicLink(email: string, next = "/auth/magic-callback") {
   const res = await fetch(`/api/magic-link/request`, {

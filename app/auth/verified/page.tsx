@@ -126,29 +126,29 @@ function VerifiedContent() {
 
   if (loading) {
     return (
-      <div className="h-[100vh] flex flex-col md:flex-row font-inter overflow-hidden">
+      <div className="min-h-screen flex flex-col md:flex-row font-inter overflow-hidden">
         {/* Left side with gradient background */}
-        <section className="w-full md:w-1/2 px-20 py-16 flex flex-col justify-center bg-gradient-to-b from-[#8B5CF6] to-[#E9D8FF]">
+        <section className="w-full md:w-1/2 px-6 md:px-20 py-12 md:py-16 flex flex-col justify-center bg-gradient-to-b from-[#8B5CF6] to-[#E9D8FF]">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-white mx-auto mb-6" />
-            <h1 className="text-white font-extrabold text-4xl leading-[3.25rem] mb-6">
+            <div className="animate-spin rounded-full h-12 w-12 md:h-16 md:w-16 border-t-4 border-b-4 border-white mx-auto mb-6" />
+            <h1 className="text-white font-extrabold text-2xl md:text-4xl leading-tight md:leading-[3.25rem] mb-4 md:mb-6">
               Verifying your email...
             </h1>
-            <p className="text-white text-lg opacity-90 leading-relaxed">
+            <p className="text-white text-base md:text-lg opacity-90 leading-relaxed px-4">
               Please wait while we confirm your email address.
             </p>
           </div>
         </section>
 
         {/* Right side white background */}
-        <section className="w-full md:w-1/2 px-10 py-[150px] flex flex-col items-center justify-center bg-white text-center">
-          <div className="max-w-md w-full h-[400px] rounded-lg flex items-center justify-center">
+        <section className="w-full md:w-1/2 px-6 md:px-10 py-8 md:py-[150px] flex flex-col items-center justify-center bg-white text-center">
+          <div className="max-w-md w-full h-[250px] md:h-[400px] rounded-lg flex items-center justify-center">
             <Image
               src="/student.png"
               alt="Verification in progress"
-              width={300}
-              height={200}
-              className="object-contain opacity-50"
+              width={200}
+              height={150}
+              className="object-contain opacity-50 md:w-[300px] md:h-[200px]"
             />
           </div>
         </section>
@@ -158,20 +158,20 @@ function VerifiedContent() {
 
   if (error) {
     return (
-      <div className="h-[100vh] flex flex-col md:flex-row font-inter overflow-hidden">
+      <div className="min-h-screen flex flex-col md:flex-row font-inter overflow-hidden">
         {/* Left side with gradient background */}
-        <section className="w-full md:w-1/2 px-20 py-16 flex flex-col justify-center bg-gradient-to-b from-[#8B5CF6] to-[#E9D8FF]">
+        <section className="w-full md:w-1/2 px-6 md:px-20 py-12 md:py-16 flex flex-col justify-center bg-gradient-to-b from-[#8B5CF6] to-[#E9D8FF]">
           <div className="text-center">
-            <div className="text-white text-6xl mb-6">❌</div>
-            <h1 className="text-white font-extrabold text-4xl leading-[3.25rem] mb-6">
+            <div className="text-white text-4xl md:text-6xl mb-6">❌</div>
+            <h1 className="text-white font-extrabold text-2xl md:text-4xl leading-tight md:leading-[3.25rem] mb-4 md:mb-6">
               Verification Failed
             </h1>
-            <p className="text-white text-lg opacity-90 leading-relaxed mb-8">
+            <p className="text-white text-base md:text-lg opacity-90 leading-relaxed mb-6 md:mb-8 px-4">
               {error}
             </p>
             <button
               onClick={() => router.push("/")}
-              className="bg-white text-purple-600 px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
+              className="bg-white text-purple-600 px-6 md:px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors touch-manipulation min-h-[44px] min-w-[44px]"
             >
               Try Again
             </button>
@@ -179,14 +179,14 @@ function VerifiedContent() {
         </section>
 
         {/* Right side white background */}
-        <section className="w-full md:w-1/2 px-10 py-[150px] flex flex-col items-center justify-center bg-white text-center">
-          <div className="max-w-md w-full h-[400px] rounded-lg flex items-center justify-center">
+        <section className="w-full md:w-1/2 px-6 md:px-10 py-8 md:py-[150px] flex flex-col items-center justify-center bg-white text-center">
+          <div className="max-w-md w-full h-[250px] md:h-[400px] rounded-lg flex items-center justify-center">
             <Image
               src="/student.png"
               alt="Verification failed"
-              width={300}
-              height={200}
-              className="object-contain opacity-50"
+              width={200}
+              height={150}
+              className="object-contain opacity-50 md:w-[300px] md:h-[200px]"
             />
           </div>
         </section>
@@ -196,29 +196,29 @@ function VerifiedContent() {
 
   if (success) {
     return (
-      <div className="h-[100vh] flex flex-col md:flex-row font-inter overflow-hidden">
+      <div className="min-h-screen flex flex-col md:flex-row font-inter overflow-hidden">
         {/* Left side with gradient background */}
-        <section className="w-full md:w-1/2 px-20 py-16 flex flex-col justify-center bg-gradient-to-b from-[#8B5CF6] to-[#E9D8FF]">
+        <section className="w-full md:w-1/2 px-6 md:px-20 py-12 md:py-16 flex flex-col justify-center bg-gradient-to-b from-[#8B5CF6] to-[#E9D8FF]">
           <div className="text-center">
-            <div className="text-white text-6xl mb-6">✅</div>
-            <h1 className="text-white font-extrabold text-4xl leading-[3.25rem] mb-6">
+            <div className="text-white text-4xl md:text-6xl mb-6">✅</div>
+            <h1 className="text-white font-extrabold text-2xl md:text-4xl leading-tight md:leading-[3.25rem] mb-4 md:mb-6">
               Email Verified!
             </h1>
-            <p className="text-white text-lg opacity-90 leading-relaxed mb-8">
+            <p className="text-white text-base md:text-lg opacity-90 leading-relaxed px-4">
               Your email has been successfully verified.
             </p>
           </div>
         </section>
 
         {/* Right side white background */}
-        <section className="w-full md:w-1/2 px-10 py-[150px] flex flex-col items-center justify-center bg-white text-center">
-          <div className="max-w-md w-full h-[400px] rounded-lg flex items-center justify-center">
+        <section className="w-full md:w-1/2 px-6 md:px-10 py-8 md:py-[150px] flex flex-col items-center justify-center bg-white text-center">
+          <div className="max-w-md w-full h-[250px] md:h-[400px] rounded-lg flex items-center justify-center">
             <Image
               src="/student.png"
               alt="Email verified"
-              width={300}
-              height={200}
-              className="object-contain"
+              width={200}
+              height={150}
+              className="object-contain md:w-[300px] md:h-[200px]"
             />
           </div>
         </section>

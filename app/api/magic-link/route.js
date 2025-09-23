@@ -11,9 +11,10 @@ export async function POST(request) {
       next,
     });
 
-    // Forward the request to the local backend
-    const backendUrl =
-      "http://127.0.0.1:8000/api/v1/magic-auth/request-magic-link";
+    // Forward the request to the configured backend
+    const apiBase =
+      process.env.NEXT_PUBLIC_API_URL || "https://backendcou-3.onrender.com";
+    const backendUrl = `${apiBase}/api/v1/magic-auth/request-magic-link`;
 
     // Create URL-encoded form data
     const urlEncodedData = new URLSearchParams();
@@ -51,7 +52,10 @@ export async function POST(request) {
   } catch (error) {
     console.error("[Magic Link API] Error:", error);
     return NextResponse.json(
-      { error: "Internal server error", details: error.message },
+      {
+        error: "Internal server error",
+        details: String(error?.message || error),
+      },
       { status: 500 }
     );
   }

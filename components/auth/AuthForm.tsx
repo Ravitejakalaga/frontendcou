@@ -9,10 +9,8 @@ import Image from "next/image";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://backendcou-3.onrender.com";
 
-const FRONTEND_BASE =
-  typeof window !== "undefined"
-    ? window.location.origin
-    : process.env.NEXT_PUBLIC_APP_URL || "https://frontendcou-smoky.vercel.app/";
+// Always use production URL for magic links to ensure mobile compatibility
+const FRONTEND_BASE = "https://frontendcou-smoky.vercel.app";
 
 export default function AuthForm() {
   const router = useRouter();

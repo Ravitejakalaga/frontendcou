@@ -1,19 +1,21 @@
-import { Inter } from 'next/font/google'
-import './styles/globals.css'
-import { OnboardingProvider } from '../context/OnboardingContext'
-import { Poppins } from 'next/font/google'
+import { Inter } from "next/font/google";
+import "./styles/globals.css";
+import { OnboardingProvider } from "../context/OnboardingContext";
+import { Poppins } from "next/font/google";
 
-const inter = Inter({ subsets: ['latin'] })
+const inter = Inter({ subsets: ["latin"] });
 const poppins = Poppins({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  display: 'swap',
-})
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
 
 export const metadata = {
-  title: 'CloudOU - Onboarding',
-  description: 'Student and Instructor Onboarding',
-}
+  title: "CloudOU - Onboarding",
+  description: "Student and Instructor Onboarding",
+  viewport:
+    "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no",
+};
 
 export default function RootLayout({ children }) {
   return (
@@ -25,7 +27,7 @@ export default function RootLayout({ children }) {
           </div>
         </OnboardingProvider>
         {/* Move Facebook script to a client component or load it conditionally */}
-        {typeof window !== 'undefined' && (
+        {typeof window !== "undefined" && (
           <script
             dangerouslySetInnerHTML={{
               __html: `
@@ -46,11 +48,11 @@ export default function RootLayout({ children }) {
                   js.src = "https://connect.facebook.net/en_US/sdk.js";
                   fjs.parentNode.insertBefore(js, fjs);
                 }(document, 'script', 'facebook-jssdk'));
-              `
+              `,
             }}
           />
         )}
       </body>
     </html>
-  )
-} 
+  );
+}

@@ -11,51 +11,51 @@ function InboxContent() {
   const email = rawEmail ? decodeURIComponent(rawEmail) : "your email";
 
   return (
-    <div className="h-[100vh] flex flex-col md:flex-row font-inter overflow-hidden">
+    <div className="min-h-screen flex flex-col md:flex-row font-inter overflow-hidden">
       {/* Left side with gradient background */}
-      <section className="w-full md:w-1/2 px-20 py-16 flex flex-col justify-start bg-gradient-to-b from-[#8B5CF6] to-[#E9D8FF]">
-        <h1 className="text-white font-extrabold text-4xl leading-[3.25rem] max-w-md mb-6">
+      <section className="w-full md:w-1/2 px-6 md:px-20 py-8 md:py-16 flex flex-col justify-start bg-gradient-to-b from-[#8B5CF6] to-[#E9D8FF]">
+        <h1 className="text-white font-extrabold text-2xl md:text-4xl leading-tight md:leading-[3.25rem] max-w-md mb-4 md:mb-6">
           Learn and grow with
           <br />
           help from world-class mentors
         </h1>
-        <p className="text-white text-lg max-w-md mb-16 opacity-90 leading-relaxed">
+        <p className="text-white text-base md:text-lg max-w-md mb-8 md:mb-16 opacity-90 leading-relaxed">
           Build an epic career with expert mentors from all over the world, let's start today.
         </p>
-        <div className="max-w-md w-full h-[400px] rounded-lg flex items-center justify-center text-xl font-semibold select-none">
+        <div className="max-w-md w-full h-[200px] md:h-[400px] rounded-lg flex items-center justify-center text-xl font-semibold select-none">
           <Image
             src="/student.png"
             alt="Mentorship Illustration"
-            width={300}
-            height={200}
-            className="object-contain"
+            width={200}
+            height={150}
+            className="object-contain md:w-[300px] md:h-[200px]"
           />
         </div>
       </section>
 
       {/* Right side white background */}
-      <section className="w-full md:w-1/2 px-10 py-[150px] flex flex-col items-center bg-white text-center">
-        <FaInbox className="text-4xl text-gray-700 mb-6" />
+      <section className="w-full md:w-1/2 px-6 md:px-10 py-8 md:py-[150px] flex flex-col items-center bg-white text-center">
+        <FaInbox className="text-3xl md:text-4xl text-gray-700 mb-6" />
 
-        <h2 className="text-2xl font-semibold text-gray-900 mb-2">
+        <h2 className="text-xl md:text-2xl font-semibold text-gray-900 mb-2">
           Check your inbox
         </h2>
 
-        <p className="text-gray-500 text-sm max-w-xs mb-8 leading-relaxed">
+        <p className="text-gray-500 text-sm max-w-xs mb-6 md:mb-8 leading-relaxed">
           We&apos;ve sent you a magic link to{" "}
           <span className="font-normal">{email}</span>.
           <br />
           Please click the link to confirm your address.
         </p>
 
-        <hr className="border-gray-200 w-full max-w-md mb-8" />
+        <hr className="border-gray-200 w-full max-w-md mb-6 md:mb-8" />
 
-        <div className="flex justify-center items-center gap-6 max-w-md w-full text-gray-700 text-sm mb-8">
+        <div className="flex justify-center items-center gap-6 max-w-md w-full text-gray-700 text-sm mb-6 md:mb-8">
           <a
             href="https://mail.google.com/mail/u/0/#inbox"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-2 hover:underline"
+            className="flex items-center gap-2 hover:underline touch-manipulation min-h-[44px] min-w-[44px] justify-center"
           >
             {/* Google G SVG */}
             <svg
