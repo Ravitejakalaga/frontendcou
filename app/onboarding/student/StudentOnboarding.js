@@ -1,78 +1,78 @@
-'use client';
-import { useState, useEffect } from 'react';
-import { useOnboarding } from '../../../context/OnboardingContext';
-import StepNavigation from '../../../components/common/StepNavigation';
-import Image from 'next/image';
-import { supabase } from '../../../lib/supabase';
-import AuthForm from '../../../components/auth/AuthForm';
-import { api } from '../../../lib/api';
-import { v4 as uuidv4 } from 'uuid';
+"use client";
+import { useState, useEffect } from "react";
+import { useOnboarding } from "../../../context/OnboardingContext";
+// import StepNavigation from '../../../../components/common/StepNavigation';
+import Image from "next/image";
+import { supabase } from "../../../lib/supabase";
+import AuthForm from "../../../components/auth/AuthForm";
+import { api } from "../../../lib/api";
+import { v4 as uuidv4 } from "uuid";
 
 const IT_ROLES = [
-  'Student',
-  'Software Engineer',
-  'Frontend Developer',
-  'Backend Developer',
-  'Full Stack Developer',
-  'DevOps Engineer',
-  'Data Scientist',
-  'Product Manager',
-  'QA Engineer',
-  'Other'
+  "Student",
+  "Software Engineer",
+  "Frontend Developer",
+  "Backend Developer",
+  "Full Stack Developer",
+  "DevOps Engineer",
+  "Data Scientist",
+  "Product Manager",
+  "QA Engineer",
+  "Other",
 ];
 
 const NON_IT_ROLES = [
-  'Student',
-  'Business Analyst',
-  'Project Manager',
-  'Marketing Professional',
-  'Sales Professional',
-  'HR Professional',
-  'Operations Manager',
-  'Finance Professional',
-  'Other'
+  "Student",
+  "Business Analyst",
+  "Project Manager",
+  "Marketing Professional",
+  "Sales Professional",
+  "HR Professional",
+  "Operations Manager",
+  "Finance Professional",
+  "Other",
 ];
 
 const TARGET_ROLES_IT = [
-  'AI Engineer',
-  'ML Engineer',
-  'Data Scientist',
-  'Cloud Architect',
-  'DevOps Engineer',
-  'Full Stack Developer',
-  'Blockchain Developer',
-  'Security Engineer'
+  "AI Engineer",
+  "ML Engineer",
+  "Data Scientist",
+  "Cloud Architect",
+  "DevOps Engineer",
+  "Full Stack Developer",
+  "Blockchain Developer",
+  "Security Engineer",
 ];
 
 const TARGET_ROLES_NON_IT = [
-  'Digital Marketing Manager',
-  'Product Owner',
-  'Business Intelligence Analyst',
-  'Data Analyst',
-  'Project Manager',
-  'Scrum Master'
+  "Digital Marketing Manager",
+  "Product Owner",
+  "Business Intelligence Analyst",
+  "Data Analyst",
+  "Project Manager",
+  "Scrum Master",
 ];
 
 function Step1Form({ category }) {
   const { onboardingData, updateOnboardingData } = useOnboarding();
   const [formData, setFormData] = useState({
     category: category,
-    experience: '',
-    currentRole: '',
-    purpose: '',
-    codingPreference: ''
+    experience: "",
+    currentRole: "",
+    purpose: "",
+    codingPreference: "",
   });
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [showPurposeButtons, setShowPurposeButtons] = useState(false);
   const [showCodingOptions, setShowCodingOptions] = useState(false);
 
   useEffect(() => {
     setFormData({
       category: category,
-      experience: '',
-      currentRole: '',
-      purpose: '',
-      codingPreference: ''
+      experience: "",
+      currentRole: "",
+      purpose: "",
+      codingPreference: "",
     });
     setShowPurposeButtons(false);
     setShowCodingOptions(false);
@@ -80,23 +80,23 @@ function Step1Form({ category }) {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
-    
+
     // Show purpose buttons only when both experience and role are selected
-    if (name === 'currentRole' && value && formData.experience) {
+    if (name === "currentRole" && value && formData.experience) {
       setShowPurposeButtons(true);
     }
-    
-    if (error) setError('');
+
+    if (error) setError("");
   };
 
   const handleSubmit = async (codingPreference) => {
     try {
       if (!formData.experience || !formData.currentRole || !formData.purpose) {
-        setError('Please fill in all required fields');
+        setError("Please fill in all required fields");
         return;
       }
 
@@ -105,20 +105,20 @@ function Step1Form({ category }) {
 
       // Create learner preferences according to table structure
       const profile = await supabase
-        .from('learners_preferences')
+        .from("learners_preferences")
         .insert({
           category: formData.category,
           years_experience: formData.experience,
           role_name: formData.currentRole,
           purpose: formData.purpose,
           coding_preference: codingPreference,
-          user_id: randomUserId
+          user_id: randomUserId,
         })
         .select()
         .single();
 
       if (!profile.data) {
-        throw new Error('Failed to create profile');
+        throw new Error("Failed to create profile");
       }
 
       // Update context with the new data including the random user_id
@@ -130,16 +130,16 @@ function Step1Form({ category }) {
         experience: formData.experience,
         currentRole: formData.currentRole,
         purpose: formData.purpose,
-        codingPreference
+        codingPreference,
       });
     } catch (err) {
-      console.error('Error details:', err);
-      setError('Failed to save preferences. Please try again.');
+      console.error("Error details:", err);
+      setError("Failed to save preferences. Please try again.");
     }
   };
 
   const handlePurposeSelection = (purpose) => {
-    setFormData(prev => ({ ...prev, purpose }));
+    setFormData((prev) => ({ ...prev, purpose }));
     setShowCodingOptions(true);
   };
 
@@ -149,12 +149,17 @@ function Step1Form({ category }) {
         <h3 className="text-lg font-medium mb-6">About Yourself</h3>
         <div className="space-y-4">
           <div className="relative">
-            <select 
+            <select
               name="experience"
               value={formData.experience}
               onChange={handleChange}
               className="block w-full p-2 border rounded-md bg-white form-select"
-              style={{ WebkitAppearance: 'none', MozAppearance: 'none', appearance: 'none', backgroundImage: 'none' }}
+              style={{
+                WebkitAppearance: "none",
+                MozAppearance: "none",
+                appearance: "none",
+                backgroundImage: "none",
+              }}
             >
               <option value="">Select Experience</option>
               <option value="0">0 years</option>
@@ -165,8 +170,18 @@ function Step1Form({ category }) {
               <option value="10+">10+ years</option>
             </select>
             <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-              <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+              <svg
+                className="w-4 h-4 text-gray-400"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M19 9l-7 7-7-7"
+                />
               </svg>
             </div>
           </div>
@@ -177,16 +192,33 @@ function Step1Form({ category }) {
                 value={formData.currentRole}
                 onChange={handleChange}
                 className="block w-full p-2 border rounded-md bg-white form-select"
-                style={{ WebkitAppearance: 'none', MozAppearance: 'none', appearance: 'none', backgroundImage: 'none' }}
+                style={{
+                  WebkitAppearance: "none",
+                  MozAppearance: "none",
+                  appearance: "none",
+                  backgroundImage: "none",
+                }}
               >
                 <option value="">Current Role</option>
-                {(category === 'IT' ? IT_ROLES : NON_IT_ROLES).map(role => (
-                  <option key={role} value={role}>{role}</option>
+                {(category === "IT" ? IT_ROLES : NON_IT_ROLES).map((role) => (
+                  <option key={role} value={role}>
+                    {role}
+                  </option>
                 ))}
               </select>
               <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                <svg
+                  className="w-4 h-4 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M19 9l-7 7-7-7"
+                  />
                 </svg>
               </div>
             </div>
@@ -202,18 +234,20 @@ function Step1Form({ category }) {
 
       {showPurposeButtons && (
         <div className="space-y-4">
-          <button 
-            onClick={() => handlePurposeSelection('JOB')}
+          <button
+            onClick={() => handlePurposeSelection("JOB")}
             className={`w-full p-2 ${
-              formData.purpose === 'JOB' ? 'bg-teal-700' : 'bg-teal-600'
+              formData.purpose === "JOB" ? "bg-teal-700" : "bg-teal-600"
             } text-white rounded-md hover:bg-teal-700 transition-colors`}
           >
             I need a job
           </button>
-          <button 
-            onClick={() => handlePurposeSelection('CAREER_GROWTH')}
+          <button
+            onClick={() => handlePurposeSelection("CAREER_GROWTH")}
             className={`w-full p-2 ${
-              formData.purpose === 'CAREER_GROWTH' ? 'bg-teal-700' : 'bg-teal-600'
+              formData.purpose === "CAREER_GROWTH"
+                ? "bg-teal-700"
+                : "bg-teal-600"
             } text-white rounded-md hover:bg-teal-700 transition-colors`}
           >
             Better Salary / Career
@@ -223,24 +257,24 @@ function Step1Form({ category }) {
 
       {showCodingOptions && (
         <div className="space-y-4">
-          {category === 'IT' ? (
+          {category === "IT" ? (
             <>
               <div className="flex gap-2">
-                <button 
-                  onClick={() => handleSubmit('CODING')}
+                <button
+                  onClick={() => handleSubmit("CODING")}
                   className="flex-1 p-2 bg-purple-400 text-white rounded-md hover:bg-purple-500"
                 >
                   Coding
                 </button>
-                <button 
-                  onClick={() => handleSubmit('NON_CODING')}
+                <button
+                  onClick={() => handleSubmit("NON_CODING")}
                   className="flex-1 p-2 bg-purple-400 text-white rounded-md hover:bg-purple-500"
                 >
                   Non Coding
                 </button>
               </div>
-              <button 
-                onClick={() => handleSubmit('NO_CODE_LOW_CODE')}
+              <button
+                onClick={() => handleSubmit("NO_CODE_LOW_CODE")}
                 className="w-full p-2 bg-purple-200 text-purple-700 rounded-md hover:bg-purple-300"
               >
                 No Code Low Code
@@ -248,14 +282,14 @@ function Step1Form({ category }) {
             </>
           ) : (
             <>
-              <button 
-                onClick={() => handleSubmit('LEADERSHIP')}
+              <button
+                onClick={() => handleSubmit("LEADERSHIP")}
                 className="w-full p-2 bg-purple-400 text-white rounded-md hover:bg-purple-500"
               >
                 Leadership
               </button>
-              <button 
-                onClick={() => handleSubmit('MANAGEMENT')}
+              <button
+                onClick={() => handleSubmit("MANAGEMENT")}
                 className="w-full p-2 bg-purple-400 text-white rounded-md hover:bg-purple-500"
               >
                 Management
@@ -271,39 +305,50 @@ function Step1Form({ category }) {
 function Step2Form({ category }) {
   const { onboardingData, updateOnboardingData } = useOnboarding();
   const [formData, setFormData] = useState({
-    targetRole: '',
+    targetRole: "",
     isGuided: false,
     selectedSkills: [],
-    otherRole: ''
+    otherRole: "",
   });
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [showOtherInput, setShowOtherInput] = useState(false);
-  const [skillInput, setSkillInput] = useState('');
+  const [skillInput, setSkillInput] = useState("");
 
   const handleSubmit = async (role = null) => {
     try {
-      if (!role && !formData.targetRole && !formData.isGuided && !formData.otherRole) {
-        setError('Please either select a target role or choose the guided path');
+      if (
+        !role &&
+        !formData.targetRole &&
+        !formData.isGuided &&
+        !formData.otherRole
+      ) {
+        setError(
+          "Please either select a target role or choose the guided path"
+        );
         return;
       }
 
       // Use otherRole if selected
-      const finalRole = role || (formData.targetRole === 'Other' ? formData.otherRole : formData.targetRole);
+      const finalRole =
+        role ||
+        (formData.targetRole === "Other"
+          ? formData.otherRole
+          : formData.targetRole);
 
       if (!finalRole) {
-        setError('Please select a target role');
+        setError("Please select a target role");
         return;
       }
 
       // Create learner target role according to table structure
       const { data, error: submitError } = await supabase
-        .from('learners_target_roles')
+        .from("learners_target_roles")
         .insert({
           target_role: String(finalRole).trim(),
           is_guided_path: Boolean(formData.isGuided),
           selected_skills: formData.selectedSkills,
-          user_id: onboardingData.userId // Use the random user_id from step 1
+          user_id: onboardingData.userId, // Use the random user_id from step 1
         })
         .select();
 
@@ -314,22 +359,22 @@ function Step2Form({ category }) {
         step: 3,
         targetRole: finalRole,
         isGuided: Boolean(formData.isGuided),
-        selectedSkills: formData.selectedSkills
+        selectedSkills: formData.selectedSkills,
       });
     } catch (error) {
-      console.error('Error in handleSubmit:', error);
-      setError('Failed to save career path. Please try again.');
+      console.error("Error in handleSubmit:", error);
+      setError("Failed to save career path. Please try again.");
     }
   };
 
   const handleTargetRoleSelect = () => {
     if (!formData.targetRole) {
-      setError('Please select a target role');
+      setError("Please select a target role");
       return;
     }
 
-    if (formData.targetRole === 'Other' && !formData.otherRole) {
-      setError('Please enter your target role');
+    if (formData.targetRole === "Other" && !formData.otherRole) {
+      setError("Please enter your target role");
       return;
     }
 
@@ -338,32 +383,34 @@ function Step2Form({ category }) {
 
   const handleRoleChange = (e) => {
     const value = e.target.value;
-    setFormData(prev => ({ ...prev, targetRole: value }));
-    setShowOtherInput(value === 'Other');
-    setError('');
+    setFormData((prev) => ({ ...prev, targetRole: value }));
+    setShowOtherInput(value === "Other");
+    setError("");
   };
 
   const targetRoles = [
-    ...(category === 'IT' ? TARGET_ROLES_IT : TARGET_ROLES_NON_IT),
-    'Other'
+    ...(category === "IT" ? TARGET_ROLES_IT : TARGET_ROLES_NON_IT),
+    "Other",
   ];
 
-  const showAIOptions = category === 'IT';
+  const showAIOptions = category === "IT";
 
   const handleAddSkill = () => {
     if (skillInput.trim()) {
-      setFormData(prev => ({
+      setFormData((prev) => ({
         ...prev,
-        selectedSkills: [...prev.selectedSkills, skillInput.trim()]
+        selectedSkills: [...prev.selectedSkills, skillInput.trim()],
       }));
-      setSkillInput('');
+      setSkillInput("");
     }
   };
 
   const handleRemoveSkill = (skillToRemove) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      selectedSkills: prev.selectedSkills.filter(skill => skill !== skillToRemove)
+      selectedSkills: prev.selectedSkills.filter(
+        (skill) => skill !== skillToRemove
+      ),
     }));
   };
 
@@ -376,10 +423,10 @@ function Step2Form({ category }) {
       )}
 
       <div className="pb-8 border-b border-gray-200">
-        <button 
+        <button
           onClick={() => {
             setShowSuggestions(false);
-            setFormData(prev => ({ ...prev, isGuided: false }));
+            setFormData((prev) => ({ ...prev, isGuided: false }));
           }}
           className="w-full p-2 bg-teal-600 text-white rounded-md mb-4"
         >
@@ -393,8 +440,10 @@ function Step2Form({ category }) {
               className="w-full p-2 border rounded-md"
             >
               <option value="">Target Role</option>
-              {targetRoles.map(role => (
-                <option key={role} value={role}>{role}</option>
+              {targetRoles.map((role) => (
+                <option key={role} value={role}>
+                  {role}
+                </option>
               ))}
             </select>
 
@@ -402,7 +451,12 @@ function Step2Form({ category }) {
               <input
                 type="text"
                 value={formData.otherRole}
-                onChange={(e) => setFormData(prev => ({ ...prev, otherRole: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    otherRole: e.target.value,
+                  }))
+                }
                 placeholder="Enter your target role"
                 className="w-full p-2 border rounded-md"
               />
@@ -417,7 +471,7 @@ function Step2Form({ category }) {
                   type="text"
                   value={skillInput}
                   onChange={(e) => setSkillInput(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && handleAddSkill()}
+                  onKeyPress={(e) => e.key === "Enter" && handleAddSkill()}
                   placeholder="Enter a skill"
                   className="flex-1 p-2 border rounded-md"
                 />
@@ -459,20 +513,28 @@ function Step2Form({ category }) {
       </div>
 
       <div className="pt-4">
-        <button 
+        <button
           onClick={() => {
             setShowSuggestions(true);
-            setFormData(prev => ({ ...prev, isGuided: true, targetRole: '' }));
+            setFormData((prev) => ({
+              ...prev,
+              isGuided: true,
+              targetRole: "",
+            }));
           }}
           className="w-full p-2 bg-teal-600 text-white rounded-md mb-4"
         >
           I am not sure, guide me for 2025 and beyond
         </button>
 
-        <button 
+        <button
           onClick={() => {
             setShowSuggestions(true);
-            setFormData(prev => ({ ...prev, purpose: 'LEARNING', targetRole: '' }));
+            setFormData((prev) => ({
+              ...prev,
+              purpose: "LEARNING",
+              targetRole: "",
+            }));
           }}
           className="w-full p-2 bg-teal-600 text-white rounded-md"
         >
@@ -481,20 +543,20 @@ function Step2Form({ category }) {
 
         {showSuggestions && showAIOptions && (
           <div className="space-y-2">
-            <button 
-              onClick={() => handleSubmit('AI_PROMPT_ENGINEER')}
+            <button
+              onClick={() => handleSubmit("AI_PROMPT_ENGINEER")}
               className="w-full p-2 bg-purple-400 text-white rounded-md hover:bg-purple-500"
             >
               AI: Prompt Engineer
             </button>
-            <button 
-              onClick={() => handleSubmit('GEN_AI_ENGINEER')}
+            <button
+              onClick={() => handleSubmit("GEN_AI_ENGINEER")}
               className="w-full p-2 bg-purple-400 text-white rounded-md hover:bg-purple-500"
             >
               Gen AI Engineer
             </button>
-            <button 
-              onClick={() => handleSubmit('MLOPS_ENGINEER')}
+            <button
+              onClick={() => handleSubmit("MLOPS_ENGINEER")}
               className="w-full p-2 bg-purple-400 text-white rounded-md hover:bg-purple-500"
             >
               MLOps Engineer
@@ -504,20 +566,20 @@ function Step2Form({ category }) {
 
         {showSuggestions && !showAIOptions && (
           <div className="space-y-2">
-            <button 
-              onClick={() => handleSubmit('DIGITAL_MARKETING_SPECIALIST')}
+            <button
+              onClick={() => handleSubmit("DIGITAL_MARKETING_SPECIALIST")}
               className="w-full p-2 bg-purple-400 text-white rounded-md hover:bg-purple-500"
             >
               Digital Marketing Specialist
             </button>
-            <button 
-              onClick={() => handleSubmit('BUSINESS_ANALYST')}
+            <button
+              onClick={() => handleSubmit("BUSINESS_ANALYST")}
               className="w-full p-2 bg-purple-400 text-white rounded-md hover:bg-purple-500"
             >
               Business Analyst
             </button>
-            <button 
-              onClick={() => handleSubmit('PROJECT_MANAGER')}
+            <button
+              onClick={() => handleSubmit("PROJECT_MANAGER")}
               className="w-full p-2 bg-purple-400 text-white rounded-md hover:bg-purple-500"
             >
               Project Manager
@@ -531,36 +593,36 @@ function Step2Form({ category }) {
 
 function Step3Form({ onSuccess }) {
   const { onboardingData } = useOnboarding();
-  const [error, setError] = useState('');
-  const [chatMessage, setChatMessage] = useState('');
+  const [error, setError] = useState("");
+  const [chatMessage, setChatMessage] = useState("");
   const [showSuccess, setShowSuccess] = useState(false);
 
   const navigationLinks = [
     {
-      id: 'trending',
-      label: 'Trending Courses 2025',
-      href: '/'
+      id: "trending",
+      label: "Trending Courses 2025",
+      href: "/",
     },
     {
-      id: 'demanding',
-      label: 'Most Demanding Job Roles',
-      href: '/'
+      id: "demanding",
+      label: "Most Demanding Job Roles",
+      href: "/",
     },
     {
-      id: 'high_paying',
-      label: 'Highly Paid Job Roles',
-      href: '/'
+      id: "high_paying",
+      label: "Highly Paid Job Roles",
+      href: "/",
     },
     {
-      id: 'leadership',
-      label: 'Leadership Courses',
-      href: '/'
+      id: "leadership",
+      label: "Leadership Courses",
+      href: "/",
     },
     {
-      id: 'interview',
-      label: 'Interview Q&A',
-      href: '/'
-    }
+      id: "interview",
+      label: "Interview Q&A",
+      href: "/",
+    },
   ];
 
   const handleNavigation = (href) => {
@@ -572,14 +634,14 @@ function Step3Form({ onSuccess }) {
       // Set success states
       onSuccess(true);
       setShowSuccess(true);
-      
+
       // Wait 4 seconds before redirecting
       setTimeout(() => {
-        window.location.href = '/dashboard';
+        window.location.href = "/dashboard";
       }, 4000);
     } catch (err) {
-      console.error('Error completing onboarding:', err);
-      setError('Failed to complete. Please try again.');
+      console.error("Error completing onboarding:", err);
+      setError("Failed to complete. Please try again.");
       onSuccess(false);
     }
   };
@@ -589,12 +651,24 @@ function Step3Form({ onSuccess }) {
       <div className="text-center mt-8">
         <div className="mb-6">
           <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100">
-            <svg className="h-6 w-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+            <svg
+              className="h-6 w-6 text-green-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M5 13l4 4L19 7"
+              />
             </svg>
           </div>
         </div>
-        <h2 className="text-2xl font-bold text-gray-900 mb-4">Registration Successful!</h2>
+        <h2 className="text-2xl font-bold text-gray-900 mb-4">
+          Registration Successful!
+        </h2>
         <p className="text-gray-600 mb-8">
           Thank you for registering. Redirecting you to the dashboard...
         </p>
@@ -606,20 +680,20 @@ function Step3Form({ onSuccess }) {
     <div className="space-y-4">
       <div className="flex justify-between items-center mb-4">
         <h3 className="text-lg font-medium">Navigation</h3>
-        <a 
+        <a
           href="/dashboard"
           className="text-teal-600 hover:text-teal-700 flex items-center gap-2 text-sm font-medium"
         >
-          <svg 
-            className="w-4 h-4" 
-            fill="none" 
-            stroke="currentColor" 
+          <svg
+            className="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
             viewBox="0 0 24 24"
           >
-            <path 
-              strokeLinecap="round" 
-              strokeLinejoin="round" 
-              strokeWidth="2" 
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
               d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
             />
           </svg>
@@ -633,8 +707,8 @@ function Step3Form({ onSuccess }) {
         </div>
       )}
 
-      {navigationLinks.map(link => (
-        <button 
+      {navigationLinks.map((link) => (
+        <button
           key={link.id}
           onClick={() => handleNavigation(link.href)}
           className="w-full p-2 bg-teal-600 text-white rounded-md hover:bg-teal-700 transition-colors"
@@ -674,19 +748,19 @@ const getStepImage = (step) => {
 const getStepBackground = (step) => {
   switch (step) {
     case 1:
-      return 'from-teal-500 to-teal-600';
+      return "from-teal-500 to-teal-600";
     case 2:
-      return 'from-purple-500 to-purple-600';
+      return "from-purple-500 to-purple-600";
     case 3:
-      return 'from-[#c5e515] to-[#a4bd11]';
+      return "from-[#c5e515] to-[#a4bd11]";
     default:
-      return 'from-gray-500 to-gray-600';
+      return "from-gray-500 to-gray-600";
   }
 };
 
 function StudentOnboardingContent() {
   const { onboardingData, updateOnboardingData } = useOnboarding();
-  const [selectedCategory, setSelectedCategory] = useState('IT');
+  const [selectedCategory, setSelectedCategory] = useState("IT");
   const [isSuccess, setIsSuccess] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -706,10 +780,10 @@ function StudentOnboardingContent() {
       personalInfo: {},
       preferences: {},
       profileId: null,
-      codingPreference: '',
-      purpose: '',
-      targetRole: '',
-      selectedSkills: []
+      codingPreference: "",
+      purpose: "",
+      targetRole: "",
+      selectedSkills: [],
     });
   };
 
@@ -738,20 +812,24 @@ function StudentOnboardingContent() {
         {/* Left Side - IT/Non-IT Selection */}
         <div className="w-20 bg-white border-r">
           <button
-            onClick={() => handleCategoryChange('IT')}
+            onClick={() => handleCategoryChange("IT")}
             className={`h-1/2 w-full border-b p-2 flex items-center justify-center transition-colors text-sm
-              ${selectedCategory === 'IT' 
-                ? 'bg-teal-600 text-white' 
-                : 'bg-white text-gray-600 hover:bg-teal-50'}`}
+              ${
+                selectedCategory === "IT"
+                  ? "bg-teal-600 text-white"
+                  : "bg-white text-gray-600 hover:bg-teal-50"
+              }`}
           >
             IT
           </button>
           <button
-            onClick={() => handleCategoryChange('NON_IT')}
+            onClick={() => handleCategoryChange("NON_IT")}
             className={`h-1/2 w-full p-2 flex items-center justify-center transition-colors text-sm
-              ${selectedCategory === 'NON_IT' 
-                ? 'bg-teal-600 text-white' 
-                : 'bg-white text-gray-600 hover:bg-teal-50'}`}
+              ${
+                selectedCategory === "NON_IT"
+                  ? "bg-teal-600 text-white"
+                  : "bg-white text-gray-600 hover:bg-teal-50"
+              }`}
           >
             Non IT
           </button>
@@ -764,20 +842,20 @@ function StudentOnboardingContent() {
             <div className="max-w-2xl mx-auto relative">
               {/* Home Button */}
               <div className="absolute right-0 top-0">
-                <a 
+                <a
                   href="/dashboard"
                   className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-teal-600 hover:text-teal-700 transition-colors"
                 >
-                  <svg 
-                    className="w-5 h-5" 
-                    fill="none" 
-                    stroke="currentColor" 
+                  <svg
+                    className="w-5 h-5"
+                    fill="none"
+                    stroke="currentColor"
                     viewBox="0 0 24 24"
                   >
-                    <path 
-                      strokeLinecap="round" 
-                      strokeLinejoin="round" 
-                      strokeWidth="2" 
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2"
                       d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
                     />
                   </svg>
@@ -786,8 +864,12 @@ function StudentOnboardingContent() {
               </div>
 
               <div className="mb-8">
-                <h1 className="text-3xl font-bold text-gray-900">Find what's right for you</h1>
-                <p className="mt-2 text-gray-600">Answer 3 quick sections to get recommendations</p>
+                <h1 className="text-3xl font-bold text-gray-900">
+                  Find what's right for you
+                </h1>
+                <p className="mt-2 text-gray-600">
+                  Answer 3 quick sections to get recommendations
+                </p>
               </div>
 
               {/* Vertical Steps */}
@@ -796,16 +878,32 @@ function StudentOnboardingContent() {
                 <div className="absolute left-0 top-0 h-full">
                   <div className="flex flex-col items-center">
                     {[1, 2, 3].map((step) => (
-                      <div 
+                      <div
                         key={step}
                         className={`w-8 h-8 rounded-full flex items-center justify-center mb-24 
-                          ${(onboardingData.step > step || (step === 3 && isSuccess)) ? 'bg-teal-600 text-white' : 
-                            onboardingData.step === step ? 'bg-teal-600 text-white' : 
-                            'bg-gray-200 text-gray-600'}`}
+                          ${
+                            onboardingData.step > step ||
+                            (step === 3 && isSuccess)
+                              ? "bg-teal-600 text-white"
+                              : onboardingData.step === step
+                              ? "bg-teal-600 text-white"
+                              : "bg-gray-200 text-gray-600"
+                          }`}
                       >
-                        {(onboardingData.step > step || (step === 3 && isSuccess)) ? (
-                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                        {onboardingData.step > step ||
+                        (step === 3 && isSuccess) ? (
+                          <svg
+                            className="w-5 h-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth="2"
+                              d="M5 13l4 4L19 7"
+                            />
                           </svg>
                         ) : (
                           step
@@ -816,9 +914,7 @@ function StudentOnboardingContent() {
                 </div>
 
                 {/* Form Content - Shifted right to accommodate step numbers */}
-                <div className="pl-16">
-                  {renderStepContent()}
-                </div>
+                <div className="pl-16">{renderStepContent()}</div>
               </div>
             </div>
           </div>
@@ -828,9 +924,11 @@ function StudentOnboardingContent() {
             <div className="h-full flex items-center justify-center">
               <div className="w-full max-w-md">
                 <h2 className="text-2xl font-bold text-gray-900 mb-8 text-center">
-                  {onboardingData.step === 1 ? 'Join Us Today!' : 
-                   onboardingData.step === 2 ? 'Create Your Account' :
-                   'Complete Your Profile'}
+                  {onboardingData.step === 1
+                    ? "Join Us Today!"
+                    : onboardingData.step === 2
+                    ? "Create Your Account"
+                    : "Complete Your Profile"}
                 </h2>
                 <AuthForm />
               </div>
@@ -842,4 +940,4 @@ function StudentOnboardingContent() {
   );
 }
 
-export default StudentOnboardingContent; 
+export default StudentOnboardingContent;
