@@ -1,76 +1,83 @@
-import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
+import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://7b1930190682.ngrok-free.app';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://localhost:8000";
 const API_BASE = `${API_URL}/api/v1`;
 
 export async function GET(request) {
   try {
     const searchParams = request.nextUrl.searchParams;
-    const code = searchParams.get('code');
-    const state = searchParams.get('state');
+    const code = searchParams.get("code");
+    const state = searchParams.get("state");
 
     if (!code) {
-      return NextResponse.redirect(`${request.nextUrl.origin}/?error=NoCodeProvided`);
+      return NextResponse.redirect(
+        `${request.nextUrl.origin}/?error=NoCodeProvided`
+      );
     }
 
     // Get user type from cookies since we can't access sessionStorage in server component
     const cookieStore = cookies();
-    const isStudent = await cookieStore.get('temp_is_student');
-    const isInstructor = await cookieStore.get('temp_is_instructor');
+    const isStudent = await cookieStore.get("temp_is_student");
+    const isInstructor = await cookieStore.get("temp_is_instructor");
 
-    console.log('Cookie values in Facebook callback:', { 
+    console.log("Cookie values in Facebook callback:", {
       isStudent: isStudent?.value,
-      isInstructor: isInstructor?.value
+      isInstructor: isInstructor?.value,
     });
 
     // Convert cookie values to proper booleans
-    const isStudentBool = isStudent?.value === 'true';
-    const isInstructorBool = isInstructor?.value === 'true';
+    const isStudentBool = isStudent?.value === "true";
+    const isInstructorBool = isInstructor?.value === "true";
 
-    console.log('Converted boolean values:', {
+    console.log("Converted boolean values:", {
       isStudentBool,
-      isInstructorBool
+      isInstructorBool,
     });
 
     // Validate that at least one user type is true
     if (!isStudentBool && !isInstructorBool) {
-      console.error('No valid user type found in cookies');
-      return NextResponse.redirect(`${request.nextUrl.origin}/?error=${encodeURIComponent('Please select whether you are a student or instructor')}`);
+      console.error("No valid user type found in cookies");
+      return NextResponse.redirect(
+        `${request.nextUrl.origin}/?error=${encodeURIComponent(
+          "Please select whether you are a student or instructor"
+        )}`
+      );
     }
 
     // Make the request to the backend directly
     const response = await fetch(`${API_BASE}/auth/facebook/callback`, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
+        "Content-Type": "application/json",
+        Accept: "application/json",
       },
       body: JSON.stringify({
         code,
         redirect_uri: `${request.nextUrl.origin}/api/auth/callback/facebook`,
         is_student: isStudentBool,
-        is_instructor: isInstructorBool
-      })
+        is_instructor: isInstructorBool,
+      }),
     });
 
     const data = await response.json();
-    console.log('Backend response:', data);
-    
+    console.log("Backend response:", data);
+
     if (!response.ok) {
-      const errorMessage = data.detail || data.message || 'Authentication failed';
-      console.error('Backend error:', errorMessage);
+      const errorMessage =
+        data.detail || data.message || "Authentication failed";
+      console.error("Backend error:", errorMessage);
       throw new Error(errorMessage);
     }
 
     if (data.access_token) {
       // Use redirect_path from backend response if available
-      const redirectPath = data.redirect_path || '/dashboard';
+      const redirectPath = data.redirect_path || "/dashboard";
       const redirectUrl = new URL(redirectPath, request.nextUrl.origin);
-      
+
       // Set token and user data
-      redirectUrl.searchParams.set('token', data.access_token);
-      
+      redirectUrl.searchParams.set("token", data.access_token);
+
       // Pass all user data from backend response
       const userData = {
         user_id: data.user_id,
@@ -78,22 +85,22 @@ export async function GET(request) {
         email: data.email,
         profile_image: data.profile_image,
         is_student: Boolean(data.is_student),
-        is_instructor: Boolean(data.is_instructor)
+        is_instructor: Boolean(data.is_instructor),
       };
-      redirectUrl.searchParams.set('user', JSON.stringify(userData));
-      
+      redirectUrl.searchParams.set("user", JSON.stringify(userData));
+
       const response = NextResponse.redirect(redirectUrl);
-      response.cookies.delete('temp_is_student');
-      response.cookies.delete('temp_is_instructor');
+      response.cookies.delete("temp_is_student");
+      response.cookies.delete("temp_is_instructor");
       return response;
     }
-    
-    throw new Error('No access token received from backend');
+
+    throw new Error("No access token received from backend");
   } catch (error) {
-    console.error('Facebook callback error:', error);
-    const errorMessage = error.message || 'Authentication failed';
-    const redirectUrl = new URL('/', request.nextUrl.origin);
-    redirectUrl.searchParams.set('error', errorMessage);
+    console.error("Facebook callback error:", error);
+    const errorMessage = error.message || "Authentication failed";
+    const redirectUrl = new URL("/", request.nextUrl.origin);
+    redirectUrl.searchParams.set("error", errorMessage);
     return NextResponse.redirect(redirectUrl);
   }
-} 
+}
