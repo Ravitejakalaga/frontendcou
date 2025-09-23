@@ -7,12 +7,12 @@ import { initiateOAuthLogin } from "../../lib/auth";
 import { useOnboarding } from "../../context/OnboardingContext";
 import Image from "next/image";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://localhost:8000";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://backendcou-3.onrender.com";
 
 const FRONTEND_BASE =
   typeof window !== "undefined"
     ? window.location.origin
-    : process.env.NEXT_PUBLIC_APP_URL || " https://localhost:3000";
+    : process.env.NEXT_PUBLIC_APP_URL || "https://frontendcou-3hna.vercel.app/";
 
 export default function AuthForm() {
   const router = useRouter();
