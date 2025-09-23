@@ -12,7 +12,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://backendcou-3.onrend
 const FRONTEND_BASE =
   typeof window !== "undefined"
     ? window.location.origin
-    : process.env.NEXT_PUBLIC_APP_URL || "https://frontendcou-3hna.vercel.app/";
+    : process.env.NEXT_PUBLIC_APP_URL || "https://frontendcou-smoky.vercel.app/";
 
 export default function AuthForm() {
   const router = useRouter();
