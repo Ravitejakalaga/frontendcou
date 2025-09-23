@@ -1,10 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useOnboarding } from "../context/OnboardingContext";
 import AuthForm from "../components/auth/AuthForm";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+function HomeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading } = useOnboarding();
@@ -105,5 +107,19 @@ export default function Home() {
         onSelectRole={handleRoleClick} // (role) => void
       />
     </div>
+  );
+}
+
+export default function Home() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-white">
+          Loading...
+        </div>
+      }
+    >
+      <HomeContent />
+    </Suspense>
   );
 }

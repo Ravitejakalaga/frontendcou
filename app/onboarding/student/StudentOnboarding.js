@@ -104,6 +104,10 @@ function Step1Form({ category }) {
       const randomUserId = uuidv4();
 
       // Create learner preferences according to table structure
+      if (!supabase) {
+        setError("Service unavailable. Please try again later.");
+        return;
+      }
       const profile = await supabase
         .from("learners_preferences")
         .insert({
@@ -342,6 +346,10 @@ function Step2Form({ category }) {
       }
 
       // Create learner target role according to table structure
+      if (!supabase) {
+        setError("Service unavailable. Please try again later.");
+        return;
+      }
       const { data, error: submitError } = await supabase
         .from("learners_target_roles")
         .insert({

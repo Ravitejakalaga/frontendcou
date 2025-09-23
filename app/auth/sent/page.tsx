@@ -3,8 +3,9 @@
 import Image from "next/image";
 import { FaInbox } from "react-icons/fa";
 import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 
-export default function InboxPage() {
+function InboxContent() {
   const searchParams = useSearchParams();
   const rawEmail = searchParams.get("email") || "";
   const email = rawEmail ? decodeURIComponent(rawEmail) : "your email";
@@ -98,5 +99,13 @@ export default function InboxPage() {
         </p>
       </section>
     </div>
+  );
+}
+
+export default function InboxPage() {
+  return (
+    <Suspense fallback={<div className="p-8">Loading...</div>}>
+      <InboxContent />
+    </Suspense>
   );
 }

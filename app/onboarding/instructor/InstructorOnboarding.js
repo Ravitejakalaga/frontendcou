@@ -129,6 +129,10 @@ function Step1Form({ category }) {
       const randomUserId = uuidv4();
 
       // Create instructor preferences according to table structure
+      if (!supabase) {
+        setError("Service unavailable. Please try again later.");
+        return;
+      }
       const { data: preferenceData, error: submitError } = await supabase
         .from("instructors_preferences")
         .insert({
@@ -364,6 +368,10 @@ function Step2Form({ category }) {
       });
 
       // Create instructor target roles according to table structure
+      if (!supabase) {
+        setError("Service unavailable. Please try again later.");
+        return;
+      }
       const { data, error: submitError } = await supabase
         .from("instructors_target_roles")
         .insert({
@@ -527,6 +535,10 @@ function Step3Form({ onSuccess }) {
         .filter(Boolean);
 
       // Update instructor target roles with new interests
+      if (!supabase) {
+        setError("Service unavailable. Please try again later.");
+        return;
+      }
       const { error: updateError } = await supabase
         .from("instructors_target_roles")
         .update({
@@ -557,6 +569,10 @@ function Step3Form({ onSuccess }) {
           .filter(Boolean);
 
         // Update existing instructor target roles record
+        if (!supabase) {
+          setError("Service unavailable. Please try again later.");
+          return;
+        }
         const { data, error: submitError } = await supabase
           .from("instructors_target_roles")
           .update({

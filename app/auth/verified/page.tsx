@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useOnboarding } from "../../../context/OnboardingContext";
 import Image from "next/image";
 
-export default function VerifiedPage() {
+function VerifiedContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setToken, setUser, setIsAuthenticated } = useOnboarding();
@@ -227,4 +227,12 @@ export default function VerifiedPage() {
   }
 
   return null;
+}
+
+export default function VerifiedPage() {
+  return (
+    <Suspense fallback={<div className="p-8">Loading...</div>}>
+      <VerifiedContent />
+    </Suspense>
+  );
 }
